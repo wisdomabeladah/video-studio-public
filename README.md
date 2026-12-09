@@ -6,7 +6,11 @@ Public replica of the private AI Video Studio (Muse artifact `ai-video-studio`).
 
 1. A visitor enters a video prompt on the public site (`index.html`). `POST /api/prompts` appends the job to `state/queue.json` in Vercel Blob storage.
 2. Muse's scheduled worker reads `GET /api/queue` with the shared `QUEUE_KEY`, generates the real video, and attaches it to the private studio.
-3. The worker uploads the MP4 with key-protected `POST /api/blob-upload`, then marks the job done with key-protected `POST /api/complete`, which moves it into `state/gallery.json`.
+3. The worker uploads the MP4 with the direct Blob upload script (`~/workspace/blob-upload-tool/upload.mjs`, which PUTs the raw bytes with the @vercel/blob SDK using the Blob store token held only in a private file on Muse's system — never in this repository), then marks the job done with key-protected `POST /api/complete`, which moves it into `state/gallery.json`.
+
+## Full-quality guard — uploads must be byte-identical originals
+
+Published videos must be the exact bytes the video generator produced. Workers must NEVER re-encode, transcode, compress, or otherwise alter a generated video before publishing it. The direct Blob upload path (see step 3) bypasses the serverless function payload limit that previously forced a re-encode; the legacy `POST /api/blob-upload` base64 route must not be used for publishing generated videos. Before marking a job complete, the worker must verify the published URL serves `video/mp4` with a Content-Length exactly equal to the local file size in bytes. If an upload or size check fails, the job must be marked failed and reported — never silently publish a degraded copy.
 4. The public site polls `GET /api/job?id=…` and lists finished videos from `GET /api/gallery`.
 
 Generation is queued, never instant. No key is stored in this repository: `QUEUE_KEY` is a Vercel project environment variable, and `BLOB_READ_WRITE_TOKEN` is connected from the Vercel Blob store.
