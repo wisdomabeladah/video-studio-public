@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Video Studio — Public</title>
+<style>
+  :root{--glass:rgba(255,255,255,.09);--glass2:rgba(255,255,255,.14);--line:rgba(255,255,255,.18);--text:#f5f5f7;--muted:#b9bcc4;--accent:#ff2d78;--accent2:#22d3ee}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);min-height:100dvh;
+    background:radial-gradient(1200px 600px at 80% -10%,#3b1d5a 0%,transparent 55%),radial-gradient(900px 500px at -10% 30%,#0e3a4d 0%,transparent 55%),linear-gradient(180deg,#0b0b12,#14141f 60%,#0b0b12);}
+  a{color:inherit}
+  .glass{background:var(--glass);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  header{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;align-items:center;gap:10px;padding:10px 14px;
+    background:rgba(10,10,16,.55);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border-bottom:1px solid var(--line)}
+  header .logo{font-weight:800;letter-spacing:.3px;font-size:18px}
+  header .logo span{color:var(--accent)}
+  header .pill{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 10px;background:var(--glass)}
+  main{padding:66px 12px 92px;max-width:1060px;margin:0 auto}
+  h2{font-size:16px;margin:0 0 10px}
+  p.muted{color:var(--muted);font-size:13px;line-height:1.5}
+  /* stories row */
+  .stories{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 12px;scrollbar-width:none}
+  .stories::-webkit-scrollbar{display:none}
+  .story{flex:0 0 auto;width:74px;text-align:center;cursor:pointer;background:none;border:0;color:var(--text);padding:0}
+  .story .ring{width:62px;height:62px;border-radius:50%;padding:3px;background:linear-gradient(135deg,var(--accent),var(--accent2));margin:0 auto}
+  .story .ring i{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:#23232f;font-style:normal;font-weight:800;font-size:20px}
+  .story small{display:block;margin-top:5px;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* layout */
+  .grid{display:grid;grid-template-columns:1fr;gap:14px}
+  @media(min-width:860px){.grid{grid-template-columns:1.05fr .95fr;align-items:start}}
+  .preview{padding:12px}
+  .playerWrap{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:9/16;max-height:560px;margin:0 auto}
+  .playerWrap video{width:100%;height:100%;object-fit:cover;display:block}
+  .playerWrap .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);text-align:center;padding:20px;font-size:14px}
+  .previewTitle{font-weight:700;margin:10px 2px 2px}
+  .previewMeta{color:var(--muted);font-size:12px;margin:0 2px}
+  /* form */
+  form{padding:14px;display:flex;flex-direction:column;gap:10px}
+  label{font-size:12px;color:var(--muted);font-weight:600}
+  textarea,select,input[type=text]{width:100%;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--text);padding:10px 12px;font-size:15px;font-family:inherit}
+  textarea{min-height:110px;resize:vertical}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btn{border:0;border-radius:999px;padding:13px 18px;font-size:15px;font-weight:700;cursor:pointer;color:#fff;
+    background:linear-gradient(135deg,var(--accent),#ff6a3d)}
+  .btn:disabled{opacity:.55;cursor:wait}
+  .btnGhost{border:1px solid var(--line);background:var(--glass);color:var(--text);border-radius:999px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .statusCard{padding:12px 14px;margin-top:14px;display:none}
+  .statusCard.show{display:block}
+  .statusCard .st{font-weight:700}
+  .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:8px}
+  .bar i{display:block;height:100%;width:35%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));animation:slide 1.4s infinite ease-in-out}
+  @keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(280%)}}
+  /* gallery */
+  .gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(min-width:860px){.gallery{grid-template-columns:repeat(3,1fr)}}
+  .card{padding:10px}
+  .card video{width:100%;border-radius:12px;background:#000;aspect-ratio:9/16;object-fit:cover}
+  .card h3{font-size:14px;margin:8px 2px 2px}
+  .card p{font-size:12px;color:var(--muted);margin:0 2px 8px;line-height:1.45}
+  .card .actions{display:flex;gap:8px}
+  /* tool rail */
+  .rail{position:fixed;right:8px;top:50%;transform:translateY(-50%);z-index:40;display:flex;flex-direction:column;gap:8px}
+  .rail button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:rgba(20,20,30,.6);backdrop-filter:blur(14px);color:var(--text);font-size:19px;cursor:pointer}
+  /* bottom nav */
+  nav{position:fixed;bottom:0;left:0;right:0;z-index:40;display:flex;justify-content:space-around;padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+    background:rgba(10,10,16,.6);backdrop-filter:blur(18px) saturate(160%);border-top:1px solid var(--line)}
+  nav button{background:none;border:0;color:var(--muted);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:4px 10px}
+  nav button b{font-size:19px;font-weight:400}
+  nav button.on{color:#fff}
+  section{margin-top:16px}
+  .howto{padding:14px}
+  .howto ol{margin:8px 0 0;padding-left:20px;color:var(--muted);font-size:13px;line-height:1.65}
+  .err{color:#ff8fa8;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">VIDEO <span>STUDIO</span> · Public</div>
+  <div class="pill">Muse AI generation</div>
+</header>
+
+<div class="rail" aria-label="Tools">
+  <button type="button" title="Generate" onclick="document.getElementById('generate').scrollIntoView({behavior:'smooth'})">✦</button>
+  <button type="button" title="Gallery" onclick="document.getElementById('gallerySec').scrollIntoView({behavior:'smooth'})">▦</button>
+  <button type="button" title="Templates" onclick="document.getElementById('templates').scrollIntoView({behavior:'smooth'})">▤</button>
+  <button type="button" title="How it works" onclick="document.getElementById('howto').scrollIntoView({behavior:'smooth'})">?</button>
+</div>
+
+<main>
+  <div class="stories" id="storiesRow" aria-label="Recent videos"></div>
+
+  <div class="grid">
+    <section class="glass preview" aria-label="Preview">
+      <h2>Preview</h2>
+      <div class="playerWrap">
+        <video id="player" controls playsinline preload="metadata"></video>
+        <div class="empty" id="playerEmpty">🎬<div>Your generated video will play here.<br>Enter a prompt and press Generate.</div></div>
+      </div>
+      <div class="previewTitle" id="previewTitle">No video yet</div>
+      <p class="previewMeta" id="previewMeta">Completed videos appear below and play here.</p>
+    </section>
+
+    <section id="generate" aria-label="Generate">
+      <form class="glass" id="promptForm">
+        <h2 style="margin:0">New video</h2>
+        <div>
+          <label for="prompt">Video prompt</label>
+          <textarea id="prompt" maxlength="2000" placeholder="Describe the video you want — scene, character, action, setting, mood…" required></textarea>
+        </div>
+        <div class="row">
+          <div>
+            <label for="aspect">Aspect ratio</label>
+            <select id="aspect"><option value="9:16">9:16 — vertical</option><option value="16:9">16:9 — wide</option></select>
+          </div>
+          <div>
+            <label for="language">Language</label>
+            <select id="language"><option>English</option><option>Indonesian</option><option>French</option><option>Spanish</option><option>Other</option></select>
+          </div>
+        </div>
+        <div>
+          <label for="character">Character description (optional)</label>
+          <input type="text" id="character" maxlength="500" placeholder="e.g. Ada, round face, blue hair, black clothes with yellow accents">
+        </div>
+        <button class="btn" id="submitBtn" type="submit">✦ Generate video</button>
+        <p class="muted" style="margin:0">Generation is not instant. Your prompt joins a queue, Muse AI generates the video (about 10 seconds per clip), and the result appears here and in the private studio. This page checks for your result automatically.</p>
+        <p class="err" id="formError" role="alert"></p>
+      </form>
+
+      <div class="glass statusCard" id="statusCard">
+        <div class="st" id="statusText">Queued…</div>
+        <p class="muted" id="statusDetail" style="margin:6px 0 0"></p>
+        <div class="bar" id="statusBar"><i></i></div>
+      </div>
+
+      <div class="glass" id="templates" style="padding:14px;margin-top:14px">
+        <h2>Templates</h2>
+        <div class="chips" id="templateChips"></div>
+      </div>
+    </section>
+  </div>
+
+  <section id="gallerySec" aria-label="Gallery">
+    <h2>Gallery — completed videos</h2>
+    <div class="gallery" id="gallery"></div>
+    <p class="muted" id="galleryEmpty">No completed videos yet. Be the first to generate one.</p>
+  </section>
+
+  <section class="glass howto" id="howto" aria-label="How it works">
+    <h2>How it works</h2>
+    <ol>
+      <li>You enter a video prompt on this public page. It joins a queue — nothing is generated instantly.</li>
+      <li>Muse AI picks the prompt up, generates the real video, and the finished clip is saved in the private studio too.</li>
+      <li>The finished video is uploaded here, plays in the preview above, and appears in the gallery with a download button.</li>
+    </ol>
+    <p class="muted">This is the public replica of a private studio. Prompts and finished videos shown here are public. Please do not submit private or sensitive material.</p>
+  </section>
+</main>
+
+<nav aria-label="Main">
+  <button type="button" class="on" onclick="window.scrollTo({top:0,behavior:'smooth'})"><b>⌂</b>Home</button>
+  <button type="button" onclick="document.getElementById('generate').scrollIntoView({behavior:'smooth'})"><b>✦</b>Generate</button>
+  <button type="button" onclick="document.getElementById('gallerySec').scrollIntoView({behavior:'smooth'})"><b>▦</b>Gallery</button>
+  <button type="button" onclick="document.getElementById('howto').scrollIntoView({behavior:'smooth'})"><b>?</b>About</button>
+</nav>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const TEMPLATES = [
+  {label:'Testimonial', prompt:'A warm testimonial: a smiling woman speaks directly to camera in a bright indoor setting, natural light, authentic phone-video feel.'},
+  {label:'Market scene', prompt:'A busy colourful market street at golden hour, vendors and shoppers passing, cinematic slow camera move, vibrant and lively.'},
+  {label:'Product showcase', prompt:'A clean product showcase: a bottle on a table turns slowly as soft studio light moves across it, minimal background.'},
+  {label:'Test scene', prompt:'TEST SCENE — a fictional character waves at the camera in a simple bright room, smiling, short and clear.'}
+];
+let pollTimer = null;
+
+function esc(s){return String(s==null?'':s);}
+function setPreview(job){
+  const player = $('player');
+  $('previewTitle').textContent = job.title || 'Generated video';
+  $('previewMeta').textContent = 'Prompt: ' + esc(job.prompt||'');
+  if(job.videoUrl){ player.src = job.videoUrl; $('playerEmpty').style.display='none'; player.play().catch(()=>{}); }
+}
+function renderStories(items){
+  const row = $('storiesRow'); row.innerHTML='';
+  items.slice(0,12).forEach((job,i)=>{
+    const b=document.createElement('button'); b.className='story'; b.type='button';
+    const initials=(job.title||'V').trim().charAt(0).toUpperCase();
+    b.innerHTML='<span class="ring"><i></i></span><small></small>';
+    b.querySelector('i').textContent=initials;
+    b.querySelector('small').textContent=job.title||('Video '+(i+1));
+    b.addEventListener('click',()=>setPreview(job));
+    row.appendChild(b);
+  });
+}
+function renderGallery(items){
+  const g=$('gallery'); g.innerHTML='';
+  $('galleryEmpty').style.display = items.length ? 'none':'block';
+  items.forEach((job)=>{
+    const card=document.createElement('article'); card.className='glass card';
+    const v=document.createElement('video'); v.controls=true; v.playsInline=true; v.preload='metadata'; if(job.videoUrl) v.src=job.videoUrl;
+    const h=document.createElement('h3'); h.textContent=job.title||'Generated video';
+    const p=document.createElement('p'); p.textContent=(job.prompt||'') + ' · ' + (job.aspectRatio||'') + ' · ' + (job.language||'');
+    const acts=document.createElement('div'); acts.className='actions';
+    const play=document.createElement('button'); play.className='btnGhost'; play.type='button'; play.textContent='▶ Play here';
+    play.addEventListener('click',()=>{ setPreview(job); document.querySelector('.preview').scrollIntoView({behavior:'smooth'}); });
+    const dl=document.createElement('a'); dl.className='btnGhost'; dl.textContent='⤓ Download'; dl.href=job.videoUrl||'#'; dl.setAttribute('download','');
+    acts.append(play,dl); card.append(v,h,p,acts); g.appendChild(card);
+  });
+}
+async function loadGallery(){
+  try{
+    const r=await fetch('/api/gallery',{cache:'no-store'});
+    const data=await r.json();
+    const items=(data.items||[]).map(j=>({...j, title: j.title || ('Video — ' + (j.prompt||'').slice(0,32))}));
+    renderStories(items); renderGallery(items);
+    if(items[0] && !$('player').src) setPreview(items[0]);
+  }catch(e){ /* gallery loads on next refresh */ }
+}
+function renderTemplates(){
+  const wrap=$('templateChips');
+  TEMPLATES.forEach(t=>{
+    const b=document.createElement('button'); b.className='btnGhost'; b.type='button'; b.textContent=t.label;
+    b.addEventListener('click',()=>{ $('prompt').value=t.prompt; $('prompt').focus(); });
+    wrap.appendChild(b);
+  });
+}
+async function pollJob(id){
+  const card=$('statusCard'); card.classList.add('show');
+  const tick=async()=>{
+    try{
+      const r=await fetch('/api/job?id='+encodeURIComponent(id),{cache:'no-store'});
+      const job=await r.json();
+      if(job.status==='completed' && job.videoUrl){
+        $('statusText').textContent='✓ Done — your video is ready';
+        $('statusDetail').textContent='Playing in the preview and saved in the gallery.';
+        $('statusBar').style.display='none';
+        setPreview({...job, title:'Your generated video'});
+        loadGallery(); clearInterval(pollTimer); return;
+      }
+      if(job.status==='failed'){
+        $('statusText').textContent='Generation failed';
+        $('statusDetail').textContent=job.error||'Please try again with a different prompt.';
+        $('statusBar').style.display='none';
+        clearInterval(pollTimer); return;
+      }
+      $('statusText').textContent = job.status==='generating' ? 'Generating your video…' : 'Queued — waiting for Muse…';
+      $('statusDetail').textContent='Job '+id+' · this page checks automatically. You can keep browsing; the video appears here when it is ready.';
+    }catch(e){ /* keep polling */ }
+  };
+  await tick();
+  pollTimer=setInterval(tick, 8000);
+  setTimeout(()=>{ if(pollTimer) clearInterval(pollTimer); }, 10*60*1000);
+}
+$('promptForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  $('formError').textContent='';
+  const btn=$('submitBtn'); btn.disabled=true; btn.textContent='Submitting…';
+  try{
+    const r=await fetch('/api/prompts',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({prompt:$('prompt').value.trim(), aspectRatio:$('aspect').value, language:$('language').value, character:$('character').value.trim()})});
+    const data=await r.json();
+    if(!r.ok) throw new Error(data.error||'Could not submit your prompt.');
+    $('statusBar').style.display='block';
+    pollJob(data.job.id);
+  }catch(err){ $('formError').textContent=err.message; }
+  finally{ btn.disabled=false; btn.textContent='✦ Generate video'; }
+});
+renderTemplates();
+loadGallery();
+</script>
+</body>
+</html>
