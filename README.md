@@ -1,6 +1,6 @@
-# Video Studio — Public
+# Gemma Ink
 
-Public replica of the private AI Video Studio (Muse artifact `ai-video-studio`).
+Gemma Ink is the public online video generator for the private AI Video Studio (Muse artifact `ai-video-studio`).
 
 ## How the loop works
 

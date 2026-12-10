@@ -1,1 +1,1 @@
-{"dependencies":{"@vercel/blob":"^1.0.0"},"description":"Public replica of the AI Video Studio: prompt queue, Muse AI generation, public gallery.","name":"video-studio-public","private":true,"type":"module","version":"1.0.0"}
+{"dependencies":{"@vercel/blob":"^1.0.0"},"description":"Gemma Ink: online video generator — prompt queue, Muse AI generation, public gallery.","name":"gemma-ink","private":true,"type":"module","version":"1.0.0"}
