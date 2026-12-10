@@ -24,6 +24,11 @@ Generation is queued, never instant. No key is stored in this repository: `QUEUE
 - `GET /api/queue` — key-protected (`x-queue-key` header or `?key=`); queued jobs, oldest first.
 - `GET /api/job?id=` — public job status.
 - `GET /api/gallery` — public completed videos (one entry per job id, by construction).
+- `GET /api/mine` — the signed-in user's own jobs; requires a valid Firebase ID token.
+
+## Accounts (Firebase Authentication, added 10 Dec 2026)
+
+Visitors may sign in with email/password or Google (Firebase project `gemma-ink`; the web config in `index.html` is public by design). Generating stays open without login. When signed in, the page sends a fresh Firebase ID token (`Authorization: Bearer`) with `POST /api/prompts`; the server verifies the token (RS256 signature against Google's JWKS, audience `gemma-ink`, issuer `https://securetoken.google.com/gemma-ink`, expiry, non-empty uid) before storing `userId`/`userEmail` on the job record, and a present-but-invalid token is rejected with 401. `GET /api/mine` verifies the same token and returns only that user's jobs. Public responses (`/api/gallery`, `/api/job`, `/api/queue`) never include `userId`/`userEmail`. The same implementation ships in the separate Cloudflare Worker copy, and the two `index.html` files are kept byte-identical.
 - `POST /api/blob-upload` — key-protected; base64 MP4 (max 15 MB) → public Blob URL. Retained for small uploads only; workers must not use it for publishing generated videos.
 - `POST /api/complete` — key-protected; claim-checked, idempotent completion with the public video URL.
 - `POST /api/fail` — key-protected; idempotent failure record; a completed job can never be failed.

@@ -30,10 +30,136 @@ export function send(res, code, obj) {
     'Content-Type': 'application/json',
     'Cache-Control': 'no-store',
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type, x-queue-key',
+    'Access-Control-Allow-Headers': 'Content-Type, x-queue-key, Authorization',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   });
   res.end(body);
+}
+
+// ---- Firebase Authentication (ID-token verification) ----
+// Same verification as the Cloudflare Worker: RS256 signature against
+// Google's published JWKS for the securetoken service account, audience =
+// this Firebase project, issuer = https://securetoken.google.com/<project>,
+// expiry, non-empty uid. A uid without a valid token is never trusted.
+// The Firebase web config is public by design; no private key is used.
+const FIREBASE_PROJECT_ID = 'gemma-ink';
+const FIREBASE_JWKS_URL =
+  'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
+const FIREBASE_ISSUER = 'https://securetoken.google.com/gemma-ink';
+let firebaseJwksCache = null; // { keys: Map(kid -> JWK), expiresAt: ms }
+
+function base64UrlDecode(str) {
+  let s = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  const bin = atob(s);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function base64UrlDecodeJson(str) {
+  return JSON.parse(new TextDecoder().decode(base64UrlDecode(str)));
+}
+
+async function loadFirebaseJwks(forceRefresh) {
+  const now = Date.now();
+  if (!forceRefresh && firebaseJwksCache && firebaseJwksCache.expiresAt > now) {
+    return firebaseJwksCache.keys;
+  }
+  const res = await fetch(FIREBASE_JWKS_URL);
+  if (!res.ok) throw new Error('JWKS fetch failed');
+  const data = await res.json();
+  const keys = new Map();
+  for (const k of data.keys || []) {
+    if (k.kid && k.kty === 'RSA') keys.set(k.kid, k);
+  }
+  let ttl = 3600 * 1000;
+  const m = /max-age=(\d+)/.exec(res.headers.get('Cache-Control') || '');
+  if (m) ttl = Math.min(Number(m[1]) * 1000, 24 * 3600 * 1000);
+  firebaseJwksCache = { keys, expiresAt: now + ttl };
+  return keys;
+}
+
+// Returns { uid, email } for a valid token, or null. Never throws for a
+// bad token: verification failure is a null, not a 500.
+export async function verifyFirebaseIdToken(token) {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  let header;
+  let payload;
+  try {
+    header = base64UrlDecodeJson(parts[0]);
+    payload = base64UrlDecodeJson(parts[1]);
+  } catch {
+    return null;
+  }
+  if (header.alg !== 'RS256') return null;
+  let keys;
+  try {
+    keys = await loadFirebaseJwks(false);
+  } catch {
+    return null;
+  }
+  let jwk = keys.get(header.kid);
+  if (!jwk) {
+    try {
+      keys = await loadFirebaseJwks(true);
+    } catch {
+      return null;
+    }
+    jwk = keys.get(header.kid);
+  }
+  if (!jwk) return null;
+  let key;
+  try {
+    key = await crypto.subtle.importKey(
+      'jwk',
+      jwk,
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+      false,
+      ['verify']
+    );
+  } catch {
+    return null;
+  }
+  const data = new TextEncoder().encode(parts[0] + '.' + parts[1]);
+  const sig = base64UrlDecode(parts[2]);
+  let ok = false;
+  try {
+    ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, sig, data);
+  } catch {
+    ok = false;
+  }
+  if (!ok) return null;
+  const now = Math.floor(Date.now() / 1000);
+  if (payload.aud !== FIREBASE_PROJECT_ID) return null;
+  if (payload.iss !== FIREBASE_ISSUER) return null;
+  if (typeof payload.sub !== 'string' || !payload.sub) return null;
+  if (typeof payload.exp !== 'number' || payload.exp <= now - 60) return null;
+  if (typeof payload.iat === 'number' && payload.iat > now + 60) return null;
+  return {
+    uid: payload.sub,
+    email: typeof payload.email === 'string' ? payload.email : null,
+  };
+}
+
+// Extract a Bearer token from the request headers, or null when absent.
+export function bearerToken(req) {
+  const h = req.headers['authorization'] || '';
+  const m = /^Bearer\s+(.+)$/i.exec(String(h).trim());
+  return m ? m[1] : null;
+}
+
+// Job records of signed-in users carry userId/userEmail so /api/mine can
+// find them. Those fields must never leak into public responses (gallery,
+// job, queue), which anyone can read: strip them from copies.
+export function stripIdentity(job) {
+  if (!job || typeof job !== 'object') return job;
+  const copy = { ...job };
+  delete copy.userId;
+  delete copy.userEmail;
+  return copy;
 }
 
 export async function readJson(req) {

@@ -8,6 +8,8 @@ import {
   listJobBlobs,
   groupBlobs,
   groupStatus,
+  verifyFirebaseIdToken,
+  bearerToken,
 } from './_lib.js';
 
 const MAX_QUEUED = 20;
@@ -23,6 +25,18 @@ export default async function handler(req, res) {
     const character = String(body.character || '').slice(0, 500);
     if (prompt.length < 3) return send(res, 400, { error: 'Please enter a video prompt.' });
     if (prompt.length > 2000) return send(res, 400, { error: 'Prompt is too long (max 2000 characters).' });
+
+    // Optional Firebase sign-in: a token, when sent, must verify before any
+    // identity is stored. Absent token = anonymous job, exactly as before.
+    // Present-but-invalid token = 401, and no job is created.
+    const idToken = bearerToken(req);
+    let identity = null;
+    if (idToken) {
+      identity = await verifyFirebaseIdToken(idToken);
+      if (!identity) {
+        return send(res, 401, { error: 'Your sign-in has expired. Please sign in again.' });
+      }
+    }
 
     const groups = groupBlobs(await listJobBlobs());
     let waiting = 0;
@@ -47,6 +61,10 @@ export default async function handler(req, res) {
       createdAt: now,
       updatedAt: now,
     };
+    if (identity) {
+      job.userId = identity.uid;
+      job.userEmail = identity.email;
+    }
     await putImmutable(jobPrefix() + job.id + '/submitted.json', job);
     return send(res, 201, { job });
   } catch (err) {

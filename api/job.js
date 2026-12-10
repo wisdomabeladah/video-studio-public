@@ -3,6 +3,7 @@ import {
   loadGroup,
   groupStatus,
   fetchRecord,
+  stripIdentity,
 } from './_lib.js';
 
 export default async function handler(req, res) {
@@ -20,18 +21,18 @@ export default async function handler(req, res) {
     const job = await fetchRecord(group.files['submitted.json']);
     if (status === 'completed' && group.files['completed.json']) {
       const done = await fetchRecord(group.files['completed.json']);
-      return send(res, 200, { ...job, ...done, status: 'completed' });
+      return send(res, 200, stripIdentity({ ...job, ...done, status: 'completed' }));
     }
     if (status === 'failed' && group.files['failed.json']) {
       const failed = await fetchRecord(group.files['failed.json']);
-      return send(res, 200, {
+      return send(res, 200, stripIdentity({
         ...job,
         status: 'failed',
         error: failed.error || job.error || 'Generation failed.',
         updatedAt: failed.failedAt || job.updatedAt,
-      });
+      }));
     }
-    return send(res, 200, { ...job, status });
+    return send(res, 200, stripIdentity({ ...job, status }));
   } catch (err) {
     return send(res, 500, { error: 'Could not read the job.' });
   }

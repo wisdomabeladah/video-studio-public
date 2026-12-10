@@ -4,6 +4,7 @@ import {
   groupBlobs,
   groupStatus,
   fetchRecord,
+  stripIdentity,
 } from './_lib.js';
 
 // Gallery is derived from list() metadata: one completed.json per job id
@@ -17,7 +18,7 @@ export default async function handler(req, res) {
     for (const g of groups.values()) {
       if (groupStatus(g) !== 'completed') continue;
       try {
-        items.push(await fetchRecord(g.files['completed.json']));
+        items.push(stripIdentity(await fetchRecord(g.files['completed.json'])));
       } catch {
         continue;
       }

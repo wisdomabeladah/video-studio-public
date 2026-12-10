@@ -5,6 +5,7 @@ import {
   groupBlobs,
   groupStatus,
   fetchRecord,
+  stripIdentity,
 } from './_lib.js';
 
 // Queue is derived from list() metadata grouping, never from a mutable
@@ -23,7 +24,7 @@ export default async function handler(req, res) {
       if (!submitted) continue;
       try {
         const job = await fetchRecord(submitted);
-        jobs.push({ ...job, status: 'queued' });
+        jobs.push({ ...stripIdentity(job), status: 'queued' });
       } catch {
         // Immutable object not yet readable: skip this read; it will
         // appear on the next poll rather than returning wrong data.
