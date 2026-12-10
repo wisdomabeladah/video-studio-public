@@ -374,7 +374,7 @@ loadGallery();
 </script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithRedirect, GoogleAuthProvider, getRedirectResult, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithPopup, signInWithRedirect, GoogleAuthProvider, getRedirectResult, sendPasswordResetEmail, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 // Firebase web config for project "gemma-ink". Public by design: it only
 // identifies the project; it is not a secret and grants no admin access.
@@ -389,6 +389,28 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 window.__gemmaAuthReady = true;
+
+// Keep the session in this browser across the Google round trip.
+setPersistence(auth, browserLocalPersistence).catch(()=>{ /* Firebase falls back to its default persistence */ });
+
+// Result of a Google redirect sign-in (the page reloaded to come back).
+// Handled explicitly: a returned user updates the UI at once; a real
+// error is shown; no redirect result resolves to null.
+const redirectResultPromise = getRedirectResult(auth).then((result)=>{
+  if(result && result.user){
+    try{ sessionStorage.removeItem('gemma_google_redirect'); }catch(e){}
+    showAccount(result.user);
+    closeAuth();
+  }
+  return result;
+}).catch((err)=>{
+  if(err && err.code !== 'auth/no-redirect-result'){
+    try{ sessionStorage.removeItem('gemma_google_redirect'); }catch(e){}
+    $('authError').textContent = friendlyError(err);
+    openAuth();
+  }
+  throw err;
+});
 
 // Fresh ID token for authenticated API calls (null when signed out).
 window.getGemmaIdToken = async () => {
@@ -417,6 +439,8 @@ function friendlyError(err){
   if(code==='auth/invalid-email') return 'Enter a valid email address.';
   if(code==='auth/too-many-requests') return 'Too many attempts. Please wait a little and try again.';
   if(code==='auth/unauthorized-domain') return 'This site address is not yet allowed for Google sign-in. The site owner needs to add it in Firebase Authentication settings.';
+  if(code==='auth/web-storage-unsupported') return 'This browser does not allow sign-in storage. Check that your browser allows cookies and site storage for this site, then tap the Google button again, or use email sign-in instead.';
+  if(code==='auth/operation-not-supported') return 'Google sign-in could not open in this browser. Tap the Google button again, and if it still does not work, check that your browser allows cookies and site storage for this site, or use email sign-in instead.';
   if(code==='auth/popup-closed-by-user') return 'The sign-in window was closed before finishing.';
   return (err && err.message) || 'Sign-in failed. Please try again.';
 }
@@ -426,9 +450,28 @@ function authBusy(busy, label){
   if(label) $('authSubmit').textContent = label;
 }
 
+// A Google redirect sets gemma_google_redirect before leaving the page.
+// The redirect result above settles first; only then, if the flag is set
+// and there is still no signed-in user, the session did not survive
+// the return — say so visibly instead of silently showing Sign in.
+let redirectReturnChecked = false;
+function checkRedirectReturn(){
+  if(redirectReturnChecked) return;
+  redirectReturnChecked = true;
+  let hadRedirect = false;
+  try{ hadRedirect = sessionStorage.getItem('gemma_google_redirect') === '1'; sessionStorage.removeItem('gemma_google_redirect'); }catch(e){}
+  if(hadRedirect && !auth.currentUser){
+    $('authError').textContent = 'Google sign-in finished, but this browser did not keep you signed in. Tap the Google button again — it now signs you in on this same page without leaving it. If it still does not stick, check that your browser allows cookies and site storage for this site, or use email sign-in instead, which works in any browser.';
+    openAuth();
+  }
+}
+
 onAuthStateChanged(auth, (user)=>{
   showAccount(user);
   if(!user){ showAllVideos(); }
+  // Wait until the redirect result (if any) has settled before judging
+  // whether a returning redirect kept its session.
+  redirectResultPromise.then(checkRedirectReturn, checkRedirectReturn);
 });
 
 async function showMine(){
@@ -458,8 +501,24 @@ $('googleBtn').addEventListener('click', async ()=>{
   $('authError').textContent=''; $('authNote').textContent='';
   authBusy(true);
   try{
-    // Redirect flow: preferred on mobile, survives the Google round trip.
-    await signInWithRedirect(auth, new GoogleAuthProvider());
+    // Popup first: same page, no reload, so the session stays in this
+    // page — the reliable path in a regular mobile browser.
+    try{
+      await signInWithPopup(auth, new GoogleAuthProvider());
+      authBusy(false);
+      $('authOverlay').style.display='none';
+      return;
+    }catch(popupErr){
+      const code = popupErr && popupErr.code ? String(popupErr.code) : '';
+      const popupUnusable = ['auth/popup-blocked','auth/operation-not-supported','auth/web-storage-unsupported','auth/cancelled-popup-request'].includes(code);
+      if(!popupUnusable) throw popupErr; // e.g. the user closed the popup: show the friendly error, do not auto-retry via redirect.
+      // Popup cannot open in this browser: fall back to the redirect
+      // flow, remembering that a redirect is in flight so a lost
+      // session on return can be explained instead of staying silent.
+      try{ sessionStorage.setItem('gemma_google_redirect', '1'); }catch(e){}
+      await signInWithRedirect(auth, new GoogleAuthProvider());
+      return; // page navigates away to Google
+    }
   }catch(err){
     $('authError').textContent = friendlyError(err);
     authBusy(false);
@@ -497,13 +556,6 @@ $('forgotBtn').addEventListener('click', async ()=>{
   }
 });
 
-// Result of a Google redirect sign-in (the page reloaded to come back).
-getRedirectResult(auth).catch((err)=>{
-  if(err && err.code !== 'auth/no-redirect-result'){
-    $('authError').textContent = friendlyError(err);
-    openAuth();
-  }
-});
 </script>
 </body>
 </html>
