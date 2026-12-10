@@ -1,5 +1,17 @@
-import { send, readJson, readState, writeState, checkKey } from './_lib.js';
+import {
+  send,
+  readJson,
+  checkKey,
+  jobPrefix,
+  putImmutable,
+  loadGroup,
+  fetchRecord,
+} from './_lib.js';
 
+// Complete is idempotent and claim-checked: the completed object is
+// written once (allowOverwrite:false) and only by the worker whose
+// claimId matches the live claim. Replays with the same videoUrl and
+// studioTakeId return the existing record; anything else conflicts.
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return send(res, 204, {});
   if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' });
@@ -7,27 +19,57 @@ export default async function handler(req, res) {
   try {
     const body = await readJson(req);
     const id = String(body.id || '');
+    const claimId = String(body.claimId || '');
     const videoUrl = String(body.videoUrl || '');
-    if (!id || !videoUrl.startsWith('https://')) {
-      return send(res, 400, { error: 'id and a public https videoUrl are required.' });
+    if (!id || !claimId || !videoUrl.startsWith('https://')) {
+      return send(res, 400, { error: 'id, claimId and a public https videoUrl are required.' });
     }
-    const queue = await readState('queue.json', []);
-    const idx = queue.findIndex((j) => j.id === id);
-    if (idx === -1) return send(res, 404, { error: 'Job not found.' });
-    const job = {
-      ...queue[idx],
+    const group = await loadGroup(id);
+    if (!group || !group.files['submitted.json']) {
+      return send(res, 404, { error: 'Job not found.' });
+    }
+    if (group.files['completed.json']) {
+      const existing = await fetchRecord(group.files['completed.json']);
+      const same =
+        existing.videoUrl === videoUrl &&
+        Number(existing.studioTakeId) === Number(body.studioTakeId);
+      if (same) return send(res, 200, { job: existing });
+      return send(res, 409, { error: 'Job already completed with a different result.' });
+    }
+    if (group.files['failed.json']) {
+      return send(res, 409, { error: 'Job already failed.' });
+    }
+    const claimBlob = group.files['claim.json'];
+    if (!claimBlob) return send(res, 409, { error: 'Job was not claimed.' });
+    const claim = await fetchRecord(claimBlob);
+    if (claim.claimId !== claimId) {
+      return send(res, 409, { error: 'Claim does not match the live claim.' });
+    }
+    const submitted = await fetchRecord(group.files['submitted.json']);
+    const completed = {
+      ...submitted,
       status: 'completed',
       videoUrl,
       studioTakeId: body.studioTakeId != null ? Number(body.studioTakeId) : null,
+      error: null,
       completedAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
-    queue.splice(idx, 1);
-    await writeState('queue.json', queue);
-    const gallery = await readState('gallery.json', []);
-    gallery.push(job);
-    await writeState('gallery.json', gallery);
-    return send(res, 200, { job });
+    try {
+      await putImmutable(jobPrefix() + id + '/completed.json', completed);
+    } catch {
+      const raced = await loadGroup(id);
+      if (raced && raced.files['completed.json']) {
+        const existing = await fetchRecord(raced.files['completed.json']);
+        const same =
+          existing.videoUrl === videoUrl &&
+          Number(existing.studioTakeId) === Number(body.studioTakeId);
+        if (same) return send(res, 200, { job: existing });
+        return send(res, 409, { error: 'Job already completed with a different result.' });
+      }
+      return send(res, 500, { error: 'Could not complete the job.' });
+    }
+    return send(res, 200, { job: completed });
   } catch (err) {
     return send(res, 500, { error: 'Could not complete the job.' });
   }

@@ -1,4 +1,14 @@
-import { send, readJson, readState, writeState, newJobId } from './_lib.js';
+import {
+  send,
+  readJson,
+  checkKey,
+  newJobId,
+  jobPrefix,
+  putImmutable,
+  listJobBlobs,
+  groupBlobs,
+  groupStatus,
+} from './_lib.js';
 
 const MAX_QUEUED = 20;
 
@@ -14,12 +24,17 @@ export default async function handler(req, res) {
     if (prompt.length < 3) return send(res, 400, { error: 'Please enter a video prompt.' });
     if (prompt.length > 2000) return send(res, 400, { error: 'Prompt is too long (max 2000 characters).' });
 
-    const queue = await readState('queue.json', []);
-    const waiting = queue.filter((j) => j.status === 'queued' || j.status === 'generating');
-    if (waiting.length >= MAX_QUEUED) {
+    const groups = groupBlobs(await listJobBlobs());
+    let waiting = 0;
+    for (const g of groups.values()) {
+      const s = groupStatus(g);
+      if (s === 'queued' || s === 'generating') waiting++;
+    }
+    if (waiting >= MAX_QUEUED) {
       return send(res, 429, { error: 'The queue is full right now. Please try again shortly.' });
     }
 
+    const now = new Date().toISOString();
     const job = {
       id: newJobId(),
       prompt,
@@ -29,11 +44,10 @@ export default async function handler(req, res) {
       status: 'queued',
       videoUrl: null,
       error: null,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: now,
+      updatedAt: now,
     };
-    queue.push(job);
-    await writeState('queue.json', queue);
+    await putImmutable(jobPrefix() + job.id + '/submitted.json', job);
     return send(res, 201, { job });
   } catch (err) {
     return send(res, 500, { error: 'Could not save your prompt. Please try again.' });
