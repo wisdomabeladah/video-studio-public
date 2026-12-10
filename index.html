@@ -107,7 +107,7 @@
     <section class="glass preview" aria-label="Preview">
       <h2>Preview</h2>
       <div class="playerWrap">
-        <video id="player" controls playsinline preload="metadata"></video>
+        <video id="player" controls playsinline preload="none"></video>
         <div class="empty" id="playerEmpty">🎬<div>Your generated video will play here.<br>Enter a prompt and press Generate.</div></div>
       </div>
       <div class="previewTitle" id="previewTitle">No video yet</div>
@@ -188,11 +188,11 @@ const TEMPLATES = [
 let pollTimer = null;
 
 function esc(s){return String(s==null?'':s);}
-function setPreview(job){
+function setPreview(job, autoplay){
   const player = $('player');
   $('previewTitle').textContent = job.title || 'Generated video';
   $('previewMeta').textContent = 'Prompt: ' + esc(job.prompt||'');
-  if(job.videoUrl){ player.src = job.videoUrl; $('playerEmpty').style.display='none'; player.play().catch(()=>{}); }
+  if(job.videoUrl){ player.src = job.videoUrl; $('playerEmpty').style.display='none'; if(autoplay) player.play().catch(()=>{}); }
 }
 function renderStories(items){
   const row = $('storiesRow'); row.innerHTML='';
@@ -202,7 +202,7 @@ function renderStories(items){
     b.innerHTML='<span class="ring"><i></i></span><small></small>';
     b.querySelector('i').textContent=initials;
     b.querySelector('small').textContent=job.title||('Video '+(i+1));
-    b.addEventListener('click',()=>setPreview(job));
+    b.addEventListener('click',()=>setPreview(job, true));
     row.appendChild(b);
   });
 }
@@ -211,12 +211,12 @@ function renderGallery(items){
   $('galleryEmpty').style.display = items.length ? 'none':'block';
   items.forEach((job)=>{
     const card=document.createElement('article'); card.className='glass card';
-    const v=document.createElement('video'); v.controls=true; v.playsInline=true; v.preload='metadata'; if(job.videoUrl) v.src=job.videoUrl;
+    const v=document.createElement('video'); v.controls=true; v.playsInline=true; v.preload='none'; if(job.videoUrl) v.src=job.videoUrl;
     const h=document.createElement('h3'); h.textContent=job.title||'Generated video';
     const p=document.createElement('p'); p.textContent=(job.prompt||'') + ' · ' + (job.aspectRatio||'') + ' · ' + (job.language||'');
     const acts=document.createElement('div'); acts.className='actions';
     const play=document.createElement('button'); play.className='btnGhost'; play.type='button'; play.textContent='▶ Play here';
-    play.addEventListener('click',()=>{ setPreview(job); document.querySelector('.preview').scrollIntoView({behavior:'smooth'}); });
+    play.addEventListener('click',()=>{ setPreview(job, true); document.querySelector('.preview').scrollIntoView({behavior:'smooth'}); });
     const dl=document.createElement('a'); dl.className='btnGhost'; dl.textContent='⤓ Download'; dl.href=job.videoUrl||'#'; dl.setAttribute('download','');
     acts.append(play,dl); card.append(v,h,p,acts); g.appendChild(card);
   });
@@ -227,7 +227,7 @@ async function loadGallery(){
     const data=await r.json();
     const items=(data.items||[]).map(j=>({...j, title: j.title || ('Video — ' + (j.prompt||'').slice(0,32))}));
     renderStories(items); renderGallery(items);
-    if(items[0] && !$('player').src) setPreview(items[0]);
+    if(items[0] && !$('player').src) setPreview(items[0], false);
   }catch(e){ /* gallery loads on next refresh */ }
 }
 function renderTemplates(){
@@ -246,9 +246,9 @@ async function pollJob(id){
       const job=await r.json();
       if(job.status==='completed' && job.videoUrl){
         $('statusText').textContent='✓ Done — your video is ready';
-        $('statusDetail').textContent='Playing in the preview and saved in the gallery.';
+        $('statusDetail').textContent='Ready in the preview — press play. Saved in the gallery.';
         $('statusBar').style.display='none';
-        setPreview({...job, title:'Your generated video'});
+        setPreview({...job, title:'Your generated video'}, false);
         loadGallery(); clearInterval(pollTimer); return;
       }
       if(job.status==='failed'){
