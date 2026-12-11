@@ -1,3 +1,4 @@
+import { list } from '@vercel/blob';
 import {
   send,
   readJson,
@@ -10,7 +11,38 @@ import {
   groupStatus,
   verifyFirebaseIdToken,
   bearerToken,
+  deleteBlob,
+  stripIdentity,
+  fetchRecord,
+  loadGroup,
 } from './_lib.js';
+
+const REF_PREFIX = 'client-refs/';
+
+// Idempotency lookup: a clientRef maps to exactly one job. The index lives
+// outside jobs/ so it never affects queue counts, listings, or the gallery.
+// Returns the job shaped exactly like /api/job, or null.
+async function loadJobByRef(ref) {
+  const { blobs } = await list({ prefix: REF_PREFIX + ref + '.json', limit: 1 });
+  const blob = blobs.find((b) => b.pathname === REF_PREFIX + ref + '.json');
+  if (!blob) return null;
+  let idx;
+  try { idx = await fetchRecord(blob); } catch { return null; }
+  if (!idx || typeof idx.jobId !== 'string') return null;
+  const group = await loadGroup(idx.jobId);
+  if (!group || !group.files['submitted.json']) return null;
+  const status = groupStatus(group);
+  const job = await fetchRecord(group.files['submitted.json']);
+  if (status === 'completed' && group.files['completed.json']) {
+    const done = await fetchRecord(group.files['completed.json']);
+    return stripIdentity({ ...job, ...done, status: 'completed' });
+  }
+  if (status === 'failed' && group.files['failed.json']) {
+    const failed = await fetchRecord(group.files['failed.json']);
+    return stripIdentity({ ...job, status: 'failed', error: failed.error || job.error || 'Generation failed.', updatedAt: failed.failedAt || job.updatedAt });
+  }
+  return stripIdentity({ ...job, status });
+}
 
 const MAX_QUEUED = 20;
 
@@ -65,6 +97,20 @@ export default async function handler(req, res) {
       }
     }
 
+    // Idempotency: a clientRef lets the client safely retry a submit whose
+    // response was lost. The same ref always returns the same job, never a
+    // duplicate — checked before the queue-full limit so a retry still
+    // resolves when the queue is full.
+    const clientRef =
+      typeof body.clientRef === 'string' &&
+      /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(body.clientRef.trim())
+        ? body.clientRef.trim()
+        : null;
+    if (clientRef) {
+      const existing = await loadJobByRef(clientRef);
+      if (existing) return send(res, 200, { job: existing, duplicate: true });
+    }
+
     const groups = groupBlobs(await listJobBlobs());
     let waiting = 0;
     for (const g of groups.values()) {
@@ -95,6 +141,21 @@ export default async function handler(req, res) {
       job.userEmail = identity.email;
     }
     await putImmutable(jobPrefix() + job.id + '/submitted.json', job);
+    if (clientRef) {
+      try {
+        await putImmutable(REF_PREFIX + clientRef + '.json', { jobId: job.id, createdAt: now });
+      } catch (err) {
+        // A concurrent retry already indexed a job for this ref: return
+        // that job and delete the unindexed duplicate record just written.
+        const existing = await loadJobByRef(clientRef).catch(() => null);
+        try {
+          const blobs = await listJobBlobs(job.id);
+          const sub = blobs.find((b) => b.pathname === jobPrefix() + job.id + '/submitted.json');
+          if (sub) await deleteBlob(sub);
+        } catch { /* best effort */ }
+        if (existing) return send(res, 200, { job: existing, duplicate: true });
+      }
+    }
     return send(res, 201, { job });
   } catch (err) {
     return send(res, 500, { error: 'Could not save your prompt. Please try again.' });

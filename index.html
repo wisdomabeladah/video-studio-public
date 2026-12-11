@@ -540,22 +540,46 @@ $('promptForm').addEventListener('submit', async (e)=>{
   $('formError').textContent='';
   if(__buzzRefUploading){ $('formError').textContent='Please wait for the image to finish uploading.'; return; }
   const btn=$('submitBtn'); btn.disabled=true; btn.textContent='Submitting…';
+  const fields={prompt:$('prompt').value.trim(),aspectRatio:$('aspect').value,language:$('language').value,character:$('character').value.trim(),referenceImageUrls:__buzzRefImages.map(function(x){return x.url;}),referenceImageUrl:__buzzRefImages.length?__buzzRefImages[0].url:null};
+  const clientRef=__buzzNewClientRef();
+  __buzzPendingSave({clientRef:clientRef,createdAt:Date.now(),prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl});
   try{
     const headers={'Content-Type':'application/json'};
     if(typeof window.getGemmaIdToken==='function'){
       try{ const t=await window.getGemmaIdToken(); if(t) headers.Authorization='Bearer '+t; }catch(err){ /* submit anonymously */ }
     }
-    const r=await fetch('/api/prompts',{method:'POST',headers,
-      body:JSON.stringify({prompt:$('prompt').value.trim(), aspectRatio:$('aspect').value, language:$('language').value, character:$('character').value.trim(), referenceImageUrls:__buzzRefImages.map(function(x){return x.url;}), referenceImageUrl:__buzzRefImages.length?__buzzRefImages[0].url:null})});
-    const data=await r.json();
-    if(r.status===401){ openAuth(); throw new Error('Your sign-in expired. Please sign in again, then resubmit.'); }
-    if(!r.ok) throw new Error(data.error||'Could not submit your prompt.');
-    if(typeof __buzzSessionAdd==='function') __buzzSessionAdd({id:data.job.id, prompt:$('prompt').value.trim(), aspectRatio:$('aspect').value, language:$('language').value, character:$('character').value.trim(), referenceImageUrls:__buzzRefImages.map(function(x){return x.url;}), referenceImageUrl:__buzzRefImages.length?__buzzRefImages[0].url:null});
+    let data=null, lastErr=null;
+    for(let attempt=0; attempt<2; attempt++){
+      try{ data=await __buzzPostPrompt({prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl,clientRef:clientRef}, headers); break; }
+      catch(err){
+        lastErr=err;
+        if(err.auth) throw err;
+        if(err.status&&err.status<500&&err.status!==429) throw err;
+        if(attempt===0){ await new Promise(function(res){ setTimeout(res,1500); }); continue; }
+        throw err;
+      }
+    }
+    if(!data) throw lastErr||new Error('Could not submit your prompt.');
+    __buzzPendingClear();
+    if(typeof __buzzSessionAdd==='function') __buzzSessionAdd({id:data.job.id,clientRef:clientRef,prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl});
     $('prompt').value=''; const qp=$('quickPrompt'); if(qp) qp.value='';
     __buzzRefReset();
     $('statusBar').style.display='block';
     pollJob(data.job.id);
-  }catch(err){ $('formError').textContent=err.message; }
+  }catch(err){
+    if(err&&err.auth){ __buzzPendingClear(); openAuth(); }
+    $('formError').textContent=err.message;
+    /* A lost reply or server error leaves a visible failed entry in the
+       chat and drawer (titled by the prompt), with Try again reusing the
+       same clientRef so the retry can never duplicate the job. Validation
+       errors (4xx) only show the message; they never create an entry. */
+    const recordFailed=!(err&&err.auth)&&(!err.status||err.status===429||err.status>=500);
+    if(recordFailed&&typeof __buzzSessionAddFailed==='function'){
+      __buzzSessionAddFailed({prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl,clientRef:clientRef,error:err.message});
+    }
+    const sheet=$('createSheet');
+    if(sheet&&!sheet.classList.contains('open')) openSheet();
+  }
   finally{ btn.disabled=false; btn.textContent='✦ Generate video'; }
 });
 /* Account / auth overlay (pure DOM; Firebase calls live in the module
@@ -720,7 +744,8 @@ function __buzzSessionAdd(data){
   const list=__buzzSessionsLoad();
   let s=list.find(function(x){return x.id===__buzzCurrentId();});
   if(!s){ s=__buzzNewSessionObj(); list.push(s); __buzzSetCurrent(s.id); }
-  const en={id:data.id,prompt:data.prompt,aspectRatio:data.aspectRatio||'9:16',language:data.language||'English',character:data.character||'',referenceImageUrls:__buzzRefUrls(data),referenceImageUrl:data.referenceImageUrl||(__buzzRefUrls(data)[0]||null),status:'queued',videoUrl:null,error:null,createdAt:Date.now(),updatedAt:Date.now()};
+  if(data.clientRef){ s.entries=s.entries.filter(function(en){return en.clientRef!==data.clientRef;}); }
+  const en={id:data.id,prompt:data.prompt,aspectRatio:data.aspectRatio||'9:16',language:data.language||'English',character:data.character||'',referenceImageUrls:__buzzRefUrls(data),referenceImageUrl:data.referenceImageUrl||(__buzzRefUrls(data)[0]||null),clientRef:data.clientRef||null,status:'queued',videoUrl:null,error:null,createdAt:Date.now(),updatedAt:Date.now()};
   s.entries.push(en);
   s.updatedAt=Date.now();
   __buzzSessionsSave(list);
@@ -800,39 +825,57 @@ async function __buzzSessionRetry(entryId){
   let en=null, s=null;
   list.forEach(function(x){ const f=x.entries.find(function(y){return y.id===entryId;}); if(f){ en=f; s=x; } });
   if(!en) return;
+  const clientRef=en.clientRef||__buzzNewClientRef();
+  const fields={prompt:en.prompt,aspectRatio:en.aspectRatio,language:en.language,character:en.character,referenceImageUrls:__buzzRefUrls(en),referenceImageUrl:(__buzzRefUrls(en)[0]||null)};
+  __buzzPendingSave({clientRef:clientRef,createdAt:Date.now(),prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl});
   try{
     const headers={'Content-Type':'application/json'};
     if(typeof window.getGemmaIdToken==='function'){ try{ const t=await window.getGemmaIdToken(); if(t) headers.Authorization='Bearer '+t; }catch(err){} }
-    const r=await fetch('/api/prompts',{method:'POST',headers:headers,body:JSON.stringify({prompt:en.prompt,aspectRatio:en.aspectRatio,language:en.language,character:en.character,referenceImageUrls:__buzzRefUrls(en),referenceImageUrl:(__buzzRefUrls(en)[0]||null)})});
-    const data=await r.json();
-    if(!r.ok) throw new Error(data.error||'Could not submit your prompt.');
+    const data=await __buzzPostPrompt({prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl,clientRef:clientRef}, headers);
+    const p=__buzzPendingLoad(); if(p&&p.clientRef===clientRef) __buzzPendingClear();
     s.entries=s.entries.filter(function(y){return y.id!==entryId;});
     s.updatedAt=Date.now();
     __buzzSessionsSave(list);
     __buzzSetCurrent(s.id);
-    __buzzSessionAdd({id:data.job.id,prompt:en.prompt,aspectRatio:en.aspectRatio,language:en.language,character:en.character,referenceImageUrls:__buzzRefUrls(en),referenceImageUrl:(__buzzRefUrls(en)[0]||null)});
+    __buzzSessionAdd({id:data.job.id,clientRef:clientRef,prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl});
   }catch(err){
     const list2=__buzzSessionsLoad();
     list2.forEach(function(x){ const f=x.entries.find(function(y){return y.id===entryId;}); if(f){ f.status='failed'; f.error=err.message; x.updatedAt=Date.now(); } });
     __buzzSessionsSave(list2); __buzzRenderSession(false); renderDrawerHistory();
   }
 }
-function __buzzResumeSessionPolling(){
-  if(__buzzSessionTimer) return;
-  const step=async function(){
+let __buzzPolling=false;
+async function __buzzSessionPollStep(){
+  if(__buzzPolling) return;
+  __buzzPolling=true;
+  try{
     const list=__buzzSessionsLoad().filter(function(s){ return s.entries.some(function(en){ return en.status==='queued'||en.status==='generating'; }); });
-    if(!list.length){ clearInterval(__buzzSessionTimer); __buzzSessionTimer=null; return; }
     for(const s of list){
       for(const en of s.entries){
         if(en.status!=='queued'&&en.status!=='generating') continue;
         try{ const r=await fetch('/api/job?id='+encodeURIComponent(en.id),{cache:'no-store'}); const job=await r.json(); __buzzSessionJobUpdate(en.id, job); }catch(e){}
       }
     }
-  };
-  step();
-  __buzzSessionTimer=setInterval(step, 8000);
+  } finally { __buzzPolling=false; }
+}
+function __buzzResumeSessionPolling(){
+  if(__buzzSessionTimer) return;
+  __buzzSessionPollStep();
+  __buzzSessionTimer=setInterval(__buzzSessionPollStep, 8000);
   setTimeout(function(){ if(__buzzSessionTimer){ clearInterval(__buzzSessionTimer); __buzzSessionTimer=null; } }, 10*60*1000);
 }
+/* A backgrounded phone tab has its timers throttled, so a loader can look
+   frozen at 28% until the page is reloaded. Refresh the thread, the drawer
+   and polling the moment the tab is visible again. */
+function __buzzRefreshOnReturn(){
+  __buzzRenderSession(false);
+  renderDrawerHistory();
+  __buzzResumeSessionPolling();
+}
+document.addEventListener('visibilitychange', function(){ if(!document.hidden) __buzzRefreshOnReturn(); });
+window.addEventListener('focus', __buzzRefreshOnReturn);
+window.addEventListener('pageshow', __buzzRefreshOnReturn);
+window.addEventListener('online', __buzzResumeSessionPolling);
 function __buzzSessionStartTicker(){
   if(__buzzTickerStarted) return; __buzzTickerStarted=true;
   setInterval(function(){
@@ -844,6 +887,64 @@ function __buzzSessionStartTicker(){
       if(bar) bar.style.width=p+'%';
     });
   }, 1000);
+}
+
+/* --- Safe submit: every send carries a clientRef, so a lost reply can be
+   retried without creating a duplicate job. A send whose reply never
+   arrives is kept as a pending record and recovered on the next load. --- */
+const __buzzPendingKey='buzz-pending-submit-v1';
+function __buzzNewClientRef(){
+  try{ if(window.crypto&&crypto.randomUUID) return 'ref-'+crypto.randomUUID(); }catch(e){}
+  return 'ref-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+}
+function __buzzPendingSave(p){ try{ localStorage.setItem(__buzzPendingKey, JSON.stringify(p)); }catch(e){} }
+function __buzzPendingLoad(){
+  try{ const v=JSON.parse(localStorage.getItem(__buzzPendingKey)||'null'); return v&&v.clientRef?v:null; }catch(e){ return null; }
+}
+function __buzzPendingClear(){ try{ localStorage.removeItem(__buzzPendingKey); }catch(e){} }
+function __buzzEntryHasRef(ref){
+  return __buzzSessionsLoad().some(function(s){ return s.entries.some(function(en){ return en.clientRef===ref; }); });
+}
+async function __buzzPostPrompt(payload, headers){
+  let r;
+  try{ r=await fetch('/api/prompts',{method:'POST',headers:headers,body:JSON.stringify(payload)}); }
+  catch(e){ const err=new Error('No reply from the server. Check your connection.'); err.lostReply=true; throw err; }
+  let data=null;
+  try{ data=await r.json(); }catch(e){ const err=new Error('No reply from the server.'); err.lostReply=true; throw err; }
+  if(r.status===401){ const err=new Error((data&&data.error)||'Your sign-in has expired. Please sign in again, then resubmit.'); err.auth=true; throw err; }
+  if(!r.ok){ const err=new Error((data&&data.error)||'Could not submit your prompt.'); err.status=r.status; throw err; }
+  if(!data||!data.job||!data.job.id){ const err=new Error('No reply from the server.'); err.lostReply=true; throw err; }
+  return data;
+}
+function __buzzSessionAddFailed(data){
+  const list=__buzzSessionsLoad();
+  let s=list.find(function(x){return x.id===__buzzCurrentId();});
+  if(!s){ s=__buzzNewSessionObj(); list.push(s); __buzzSetCurrent(s.id); }
+  const ex=data.clientRef?s.entries.find(function(en){return en.clientRef===data.clientRef;}):null;
+  if(ex){ ex.status='failed'; ex.error=data.error||'Could not submit your prompt.'; ex.updatedAt=Date.now(); s.updatedAt=Date.now(); }
+  else{
+    s.entries.push({id:'local-'+data.clientRef,prompt:data.prompt,aspectRatio:data.aspectRatio||'9:16',language:data.language||'English',character:data.character||'',referenceImageUrls:__buzzRefUrls(data),referenceImageUrl:data.referenceImageUrl||(__buzzRefUrls(data)[0]||null),clientRef:data.clientRef||null,status:'failed',videoUrl:null,error:data.error||'Could not submit your prompt.',createdAt:Date.now(),updatedAt:Date.now()});
+    s.updatedAt=Date.now();
+  }
+  __buzzSessionsSave(list);
+  __buzzRenderSession(false); renderDrawerHistory();
+}
+async function __buzzRecoverPending(){
+  const p=__buzzPendingLoad();
+  if(!p) return;
+  if(Date.now()-p.createdAt>60*60*1000){ __buzzPendingClear(); return; }
+  if(__buzzEntryHasRef(p.clientRef)){ __buzzPendingClear(); return; }
+  try{
+    const headers={'Content-Type':'application/json'};
+    if(typeof window.getGemmaIdToken==='function'){ try{ const t=await window.getGemmaIdToken(); if(t) headers.Authorization='Bearer '+t; }catch(err){} }
+    const data=await __buzzPostPrompt({prompt:p.prompt,aspectRatio:p.aspectRatio,language:p.language,character:p.character,referenceImageUrls:p.referenceImageUrls||[],referenceImageUrl:p.referenceImageUrl||null,clientRef:p.clientRef}, headers);
+    __buzzPendingClear();
+    if(data.job&&data.job.id) __buzzSessionAdd({id:data.job.id,clientRef:p.clientRef,prompt:p.prompt,aspectRatio:p.aspectRatio,language:p.language,character:p.character,referenceImageUrls:p.referenceImageUrls||[],referenceImageUrl:p.referenceImageUrl||null});
+  }catch(err){
+    if(err&&err.auth) __buzzPendingClear();
+    /* Otherwise keep the pending record for a later load; never surface
+       a recovery attempt as an error. */
+  }
 }
 
 /* --- session ⋮ menu: rename / pin / delete --- */
@@ -955,6 +1056,7 @@ function openDrawer(){
   const d = $('drawer'), b = $('drawerBackdrop');
   if(d) d.classList.add('open');
   if(b) b.classList.add('open');
+  renderDrawerHistory();
 }
 function closeDrawer(){
   const d = $('drawer'), b = $('drawerBackdrop');
@@ -1143,6 +1245,7 @@ function initBuzzShell(){
   if(pf) pf.addEventListener('submit', ()=>{ closeSheet(); });
   __buzzRenderSession(false);
   __buzzResumeSessionPolling();
+  __buzzRecoverPending();
   __buzzSessionStartTicker();
   __buzzRefWire();
   on('clearSessionBtn','click',()=>{ const list=__buzzSessionsLoad(); const cur=list.find(function(x){return x.id===__buzzCurrentId();}); if(cur){ cur.entries=[]; cur.updatedAt=Date.now(); __buzzSessionsSave(list); } __buzzRenderSession(false); renderDrawerHistory(); });
