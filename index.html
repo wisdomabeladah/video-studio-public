@@ -849,10 +849,10 @@ async function __buzzSessionPollStep(){
   if(__buzzPolling) return;
   __buzzPolling=true;
   try{
-    const list=__buzzSessionsLoad().filter(function(s){ return s.entries.some(function(en){ return en.status==='queued'||en.status==='generating'; }); });
+    const list=__buzzSessionsLoad().filter(function(s){ return s.entries.some(function(en){ return en.status==='queued'||en.status==='generating'||(en.status==='failed'&&en.id&&en.id.indexOf('local-')!==0); }); });
     for(const s of list){
       for(const en of s.entries){
-        if(en.status!=='queued'&&en.status!=='generating') continue;
+        if(en.status!=='queued'&&en.status!=='generating'&&!(en.status==='failed'&&en.id&&en.id.indexOf('local-')!==0)) continue;
         try{ const r=await fetch('/api/job?id='+encodeURIComponent(en.id),{cache:'no-store'}); const job=await r.json(); __buzzSessionJobUpdate(en.id, job); }catch(e){}
       }
     }
@@ -1023,6 +1023,7 @@ function __buzzOpenMenu(sessionId, anchor, mode){
   __buzzPositionMenu(anchor); arm();
 }
 
+let __buzzLastItems = [];
 renderTemplates();
 loadGallery();
 initBuzzShell();
@@ -1030,7 +1031,6 @@ initBuzzShell();
 /* BUZZ app shell: views, drawer, creation sheet, and local preferences.
    Only ever touches presentation and local settings; all generation,
    gallery, and account behaviour stays in the code above. */
-let __buzzLastItems = [];
 function __buzzApplyTextSize(v){
   document.body.classList.remove('ts-s','ts-l');
   if(v==='s') document.body.classList.add('ts-s');
