@@ -136,7 +136,7 @@
   @keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(280%)}}
   @media(prefers-reduced-motion:reduce){.bar i{animation:none}}
   /* ---------- composer ---------- */
-  .composer{position:fixed;left:0;right:0;bottom:0;z-index:45;display:flex;align-items:center;gap:8px;
+  .composer{position:fixed;left:0;right:0;bottom:0;z-index:45;display:flex;flex-direction:column;align-items:stretch;gap:6px;
     padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
   .composerInner{display:flex;align-items:center;gap:8px;width:100%;max-width:720px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 6px 6px 8px;box-shadow:var(--shadow)}
   .roundBtn{width:40px;height:40px;min-width:40px;border-radius:50%;border:1.5px solid var(--text);background:none;color:var(--text);font-size:1.375rem;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -144,6 +144,15 @@
   .composerInner input::placeholder{color:var(--faint)}
   .sendBtn{width:42px;height:42px;min-width:42px;border:0;border-radius:50%;background:linear-gradient(135deg,#fb923c,#ea580c);color:#fff;font-size:1.25rem;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 16px rgba(234,88,12,.35)}
   .sendBtn:disabled{opacity:.5}
+  .quickRefWrap{width:100%;max-width:720px;margin:0 auto;display:none}
+  .quickRefWrap.on{display:block}
+  .quickRefStrip{display:flex;flex-wrap:wrap;gap:8px}
+  .quickRefThumb{position:relative;width:52px;height:52px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--card);flex:0 0 auto}
+  .quickRefThumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .quickRefPending{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);color:#fff;font-size:.6875rem;font-weight:700}
+  .quickRefX{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:.8125rem;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+  .quickRefNote{display:none;margin:6px 2px 0;font-size:.75rem;color:var(--muted)}
+  .quickRefNote.on{display:block}
   /* ---------- bottom sheet ---------- */
   .sheetBackdrop{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .22s ease}
   .sheetBackdrop.open{opacity:1;pointer-events:auto}
@@ -369,8 +378,13 @@
 </section>
 
 <div class="composer" id="composer">
+  <div class="quickRefWrap" id="quickRefWrap">
+    <div class="quickRefStrip" id="quickRefStrip"></div>
+    <p class="quickRefNote" id="quickRefNote" role="status"></p>
+  </div>
+  <input type="file" id="quickRefInput" accept="image/jpeg,image/png,image/webp" multiple hidden>
   <div class="composerInner">
-    <button class="roundBtn" id="quickPlus" type="button" aria-label="Creation options">+</button>
+    <button class="roundBtn" id="quickPlus" type="button" aria-label="Add reference images" title="Add reference images">+</button>
     <input id="quickPrompt" type="text" placeholder="Describe your video…" maxlength="2000" autocomplete="off">
     <button class="sendBtn" id="quickSend" type="button" aria-label="Generate video">↑</button>
   </div>
@@ -540,7 +554,7 @@ $('promptForm').addEventListener('submit', async (e)=>{
   $('formError').textContent='';
   if(__buzzRefUploading){ $('formError').textContent='Please wait for the image to finish uploading.'; return; }
   const btn=$('submitBtn'); btn.disabled=true; btn.textContent='Submitting…';
-  const fields={prompt:$('prompt').value.trim(),aspectRatio:$('aspect').value,language:$('language').value,character:$('character').value.trim(),referenceImageUrls:__buzzRefImages.map(function(x){return x.url;}),referenceImageUrl:__buzzRefImages.length?__buzzRefImages[0].url:null};
+  const fields={prompt:$('prompt').value.trim(),aspectRatio:$('aspect').value,language:$('language').value,character:$('character').value.trim(),referenceImageUrls:__buzzRefImages.filter(function(x){return !x.pending;}).map(function(x){return x.url;}),referenceImageUrl:(function(){ const r=__buzzRefImages.filter(function(x){return !x.pending;}); return r.length?r[0].url:null; })()};
   const clientRef=__buzzNewClientRef();
   __buzzPendingSave({clientRef:clientRef,createdAt:Date.now(),prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl});
   try{
@@ -626,6 +640,25 @@ function __buzzRefUrls(en){
   if(en && en.referenceImageUrl) return [en.referenceImageUrl];
   return [];
 }
+let __buzzRefNoteTimer=null;
+function __buzzRefNote(msg){
+  const n=$('quickRefNote'); if(n){ n.textContent=msg||''; n.classList.toggle('on', !!msg); }
+  if(__buzzRefNoteTimer){ clearTimeout(__buzzRefNoteTimer); __buzzRefNoteTimer=null; }
+  if(msg){ __buzzRefNoteTimer=setTimeout(function(){ const n2=$('quickRefNote'); if(n2&&n2.textContent===msg){ n2.textContent=''; n2.classList.remove('on'); } }, 4000); }
+}
+function __buzzQuickRefRender(){
+  const wrap=$('quickRefWrap'); const strip=$('quickRefStrip'); if(!wrap||!strip) return;
+  wrap.classList.toggle('on', __buzzRefImages.length>0);
+  strip.querySelectorAll('.quickRefThumb').forEach(function(n){ n.remove(); });
+  __buzzRefImages.forEach(function(it, idx){
+    const item=document.createElement('div'); item.className='quickRefThumb';
+    if(it.url){ const img=document.createElement('img'); img.src=it.url; img.alt=it.name||''; item.appendChild(img); }
+    if(it.pending){ const pd=document.createElement('span'); pd.className='quickRefPending'; pd.textContent='…'; item.appendChild(pd); }
+    const x=document.createElement('button'); x.type='button'; x.className='quickRefX'; x.textContent='×'; x.setAttribute('aria-label','Remove image');
+    x.addEventListener('click', function(){ __buzzRefImages.splice(idx,1); __buzzRefRenderThumbs(); });
+    item.appendChild(x); strip.appendChild(item);
+  });
+}
 function __buzzRefSyncPickBtn(){
   const btn=$('refPickBtn'); if(!btn) return;
   const full=__buzzRefImages.length>=__buzzRefMax;
@@ -638,43 +671,56 @@ function __buzzRefRenderThumbs(){
   row.querySelectorAll('.refThumbItem').forEach(function(n){ n.remove(); });
   __buzzRefImages.forEach(function(it, idx){
     const item=document.createElement('div'); item.className='refThumbItem';
-    const img=document.createElement('img'); img.src=it.url; img.alt=''; item.appendChild(img);
+    if(it.url){ const img=document.createElement('img'); img.src=it.url; img.alt=''; item.appendChild(img); }
     const nm=document.createElement('span'); nm.className='refName'; nm.textContent=it.name; item.appendChild(nm);
     const rm=document.createElement('button'); rm.type='button'; rm.className='refRemove'; rm.textContent='Remove';
     rm.addEventListener('click', function(){ __buzzRefImages.splice(idx,1); __buzzRefRenderThumbs(); });
     item.appendChild(rm); row.appendChild(item);
   });
   __buzzRefSyncPickBtn();
+  __buzzQuickRefRender();
 }
 function __buzzRefReset(){
   __buzzRefImages = [];
   __buzzRefRenderThumbs();
   const inp=$('refImageInput'); if(inp) inp.value='';
+  const qi=$('quickRefInput'); if(qi) qi.value='';
+  __buzzRefNote('');
   __buzzRefSyncPickBtn();
 }
 async function __buzzRefUpload(file){
   if(!file) return;
-  if(__buzzRefImages.length>=__buzzRefMax){ $('formError').textContent='Up to '+__buzzRefMax+' reference images per prompt.'; return; }
-  if(file.size > 8*1024*1024){ $('formError').textContent='That image is larger than 8 MB. Please pick a smaller one.'; return; }
-  if(!/^(image\/jpeg|image\/png|image\/webp)$/.test(file.type)){ $('formError').textContent='Please pick a JPEG, PNG or WebP image.'; return; }
-  $('formError').textContent='';
-  __buzzRefUploading = true; __buzzRefSyncPickBtn();
+  if(__buzzRefImages.length>=__buzzRefMax){ const m='Up to '+__buzzRefMax+' reference images per prompt.'; $('formError').textContent=m; __buzzRefNote(m); return; }
+  if(file.size > 8*1024*1024){ const m='That image is larger than 8 MB. Please pick a smaller one.'; $('formError').textContent=m; __buzzRefNote(m); return; }
+  if(!/^(image\/jpeg|image\/png|image\/webp)$/.test(file.type)){ const m='Please pick a JPEG, PNG or WebP image.'; $('formError').textContent=m; __buzzRefNote(m); return; }
+  $('formError').textContent=''; __buzzRefNote('');
+  let preview='';
+  try{ if(window.URL&&URL.createObjectURL) preview=URL.createObjectURL(file); }catch(e){ preview=''; }
+  const entry={url:preview, name:file.name||'reference image', pending:true};
+  __buzzRefImages.push(entry);
+  __buzzRefUploading=true; __buzzRefRenderThumbs();
   const btn=$('refPickBtn'); if(btn) btn.textContent='Uploading…';
   try{
     const r=await fetch('/api/reference-image',{method:'POST',headers:{'Content-Type':file.type},body:file});
     const data=await r.json().catch(function(){return {};});
     if(!r.ok) throw new Error(data.error||'Could not upload that image.');
-    __buzzRefImages.push({url:data.url, name:file.name||'reference image'});
+    if(__buzzRefImages.indexOf(entry)!==-1){ entry.url=data.url; entry.pending=false; }
     __buzzRefRenderThumbs();
   }catch(err){
-    $('formError').textContent=err.message;
+    const ix=__buzzRefImages.indexOf(entry); if(ix!==-1) __buzzRefImages.splice(ix,1);
+    __buzzRefRenderThumbs();
+    $('formError').textContent=err.message; __buzzRefNote(err.message);
   }finally{
-    __buzzRefUploading=false; __buzzRefSyncPickBtn();
+    if(preview){ try{ URL.revokeObjectURL(preview); }catch(e){} }
+    __buzzRefUploading=__buzzRefImages.some(function(x){return x.pending;});
+    __buzzRefSyncPickBtn();
   }
 }
 function __buzzRefWire(){
   const pick=$('refPickBtn'); if(pick) pick.addEventListener('click', function(){ const i=$('refImageInput'); if(i) i.click(); });
-  const inp=$('refImageInput'); if(inp) inp.addEventListener('change', function(){ const f=inp.files && inp.files[0]; if(f) __buzzRefUpload(f); });
+  const inp=$('refImageInput'); if(inp) inp.addEventListener('change', function(){ const files=inp.files?Array.prototype.slice.call(inp.files):[]; inp.value=''; files.forEach(function(f){ __buzzRefUpload(f); }); });
+  const qp=$('quickPlus'); if(qp) qp.addEventListener('click', function(){ if(__buzzRefImages.length>=__buzzRefMax){ __buzzRefNote('Up to '+__buzzRefMax+' reference images per prompt.'); return; } const i=$('quickRefInput'); if(i) i.click(); });
+  const qi=$('quickRefInput'); if(qi) qi.addEventListener('change', function(){ const files=qi.files?Array.prototype.slice.call(qi.files):[]; qi.value=''; files.forEach(function(f){ __buzzRefUpload(f); }); });
 }
 
 /* BUZZ chat sessions: each session is a portal in the drawer, titled by
@@ -1206,19 +1252,19 @@ function initBuzzShell(){
       if(nav==='settings'){ __buzzFillProfile(); showView('profile'); }
     });
   });
-  on('quickPlus','click',openSheet);
   on('aiCreationChip','click',openSheet);
   on('sheetClose','click',closeSheet);
   on('sheetBackdrop','click',closeSheet);
   on('quickPrompt','input',()=>__buzzSyncPrompt(true));
   on('prompt','input',()=>__buzzSyncPrompt(false));
   on('quickSend','click',()=>{
+    if(__buzzRefUploading){ __buzzRefNote('Please wait for the image to finish uploading.'); return; }
     __buzzSyncPrompt(true);
     const f = $('promptForm');
     if(f && typeof f.requestSubmit === 'function') f.requestSubmit();
   });
   on('quickPrompt','keydown',(e)=>{
-    if(e.key === 'Enter'){ e.preventDefault(); __buzzSyncPrompt(true); const f=$('promptForm'); if(f && typeof f.requestSubmit==='function') f.requestSubmit(); }
+    if(e.key === 'Enter'){ e.preventDefault(); if(__buzzRefUploading){ __buzzRefNote('Please wait for the image to finish uploading.'); return; } __buzzSyncPrompt(true); const f=$('promptForm'); if(f && typeof f.requestSubmit==='function') f.requestSubmit(); }
   });
   on('drawerSearch','input',()=>renderDrawerHistory());
   on('templateChips','click',()=>{ setTimeout(()=>__buzzSyncPrompt(false), 0); });
