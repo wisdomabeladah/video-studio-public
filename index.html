@@ -7,152 +7,251 @@
 <link rel="icon" type="image/png" href="/logo.png">
 <style>
   :root{
+    color-scheme:light;
+    --bg:#ffffff; --bg2:#f6f6f7; --card:#ffffff; --surface:#f2f2f4; --track:#ececee;
+    --line:#e8e8ea; --line2:#d9d9de;
+    --text:#111113; --muted:#8e8e93; --faint:#aeaeb2;
+    --accent:#ea580c; --accent2:#f97316; --accent-soft:#fff1e8;
+    --ring:rgba(234,88,12,.25);
+    --shadow:0 8px 24px rgba(0,0,0,.07); --shadow-lg:0 24px 48px rgba(0,0,0,.14);
+  }
+  body.dark{
     color-scheme:dark;
-    --bg:#0c0a09; --surface:rgba(255,255,255,.045); --surface2:rgba(255,255,255,.07);
-    --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.16);
+    --bg:#0c0a09; --bg2:#131110; --card:#171412; --surface:rgba(255,255,255,.06); --track:#26211d;
+    --line:rgba(255,255,255,.1); --line2:rgba(255,255,255,.18);
     --text:#faf7f2; --muted:#a8a29e; --faint:#78716c;
-    --accent:#f97316; --accent2:#ea580c; --amber:#f59e0b;
-    --ring:rgba(249,115,22,.45);
-    --shadow:0 18px 40px rgba(0,0,0,.5);
+    --accent-soft:rgba(249,115,22,.14);
+    --shadow:0 18px 40px rgba(0,0,0,.5); --shadow-lg:0 24px 48px rgba(0,0,0,.6);
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
-  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);min-height:100dvh;
-    background:radial-gradient(1000px 480px at 85% -10%,rgba(234,88,12,.22) 0%,transparent 55%),radial-gradient(800px 420px at -10% 20%,rgba(245,158,11,.12) 0%,transparent 55%),linear-gradient(180deg,#0c0a09,#131110 55%,#0c0a09);
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--text);background:var(--bg);min-height:100dvh;font-size:16px;
     -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-  ::selection{background:rgba(249,115,22,.45);color:#fff}
+  body.ts-s{font-size:15px}
+  body.ts-l{font-size:17px}
+  ::selection{background:rgba(249,115,22,.35)}
   a{color:inherit}
-  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
-  .glass{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.03));border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.06)}
-  .hero{padding:10px 4px 6px}
-  .hero h1{font-size:clamp(34px,8.5vw,46px);line-height:1.05;margin:0 0 10px;letter-spacing:-1.2px;font-weight:800}
-  .hero h1 span{color:var(--accent);background:linear-gradient(92deg,#fdba74,#f97316 55%,#ea580c);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-  .hero p{color:var(--muted);font-size:15px;line-height:1.6;margin:0 0 14px;max-width:640px}
-  .steps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
-  .steps span{font-size:12px;font-weight:700;letter-spacing:.02em;color:#fdba74;background:rgba(249,115,22,.12);border:1px solid rgba(249,115,22,.35);border-radius:999px;padding:6px 11px}
-  header{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;align-items:center;gap:10px;padding:10px 14px;
-    background:rgba(12,10,9,.82);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border-bottom:1px solid var(--line)}
-  header .logoImg{height:40px;width:auto;display:block;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
-  .authLogo{display:block;height:56px;width:auto;margin:2px auto 0;border-radius:12px;box-shadow:0 8px 22px rgba(0,0,0,.45)}
-  header .pill{margin-left:auto;font-size:12px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 10px;background:var(--surface)}
-  main{padding:66px 12px 92px;max-width:1060px;margin:0 auto}
-  h2{font-size:16px;margin:0 0 10px;letter-spacing:-.2px}
-  p.muted{color:var(--muted);font-size:13px;line-height:1.55}
-  /* stories row */
-  .stories{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 12px;scrollbar-width:none}
-  .stories::-webkit-scrollbar{display:none}
-  .story{flex:0 0 auto;width:74px;text-align:center;cursor:pointer;background:none;border:0;color:var(--text);padding:0}
-  .story .ring{width:62px;height:62px;border-radius:50%;padding:3px;background:linear-gradient(135deg,var(--accent),var(--amber));margin:0 auto;box-shadow:0 6px 16px rgba(234,88,12,.35);transition:transform .18s ease}
-  .story:hover .ring{transform:scale(1.05)}
-  .story .ring i{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:#1c1917;color:#fdba74;font-style:normal;font-weight:800;font-size:20px}
-  .story small{display:block;margin-top:5px;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  /* layout */
-  .grid{display:grid;grid-template-columns:1fr;gap:14px}
-  @media(min-width:860px){.grid{grid-template-columns:1.05fr .95fr;align-items:start}}
-  .preview{padding:12px}
-  .playerWrap{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:9/16;max-height:560px;margin:0 auto;border:1px solid var(--line2);box-shadow:0 22px 48px rgba(0,0,0,.55)}
-  .playerWrap video{width:100%;height:100%;object-fit:cover;display:block}
-  .playerWrap .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);text-align:center;padding:20px;font-size:14px}
-  .previewTitle{font-weight:700;margin:10px 2px 2px}
-  .previewMeta{color:var(--muted);font-size:12px;margin:0 2px}
-  /* form */
-  form{padding:16px;display:flex;flex-direction:column;gap:10px}
-  label{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.02em}
-  textarea,select,input[type=text],input[type=email],input[type=password]{width:100%;border-radius:12px;border:1px solid var(--line2);background:#1c1917;color:var(--text);padding:11px 12px;font-size:15px;font-family:inherit;transition:border-color .15s ease,box-shadow .15s ease}
+  button{font-family:inherit}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+  h2{font-size:1rem;margin:0 0 10px;letter-spacing:-.01em}
+  p.muted{color:var(--muted);font-size:.8125rem;line-height:1.55}
+  .err{color:#dc2626;font-size:.8125rem}
+  body.dark .err{color:#f87171}
+  /* ---------- header ---------- */
+  .appHeader{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;height:56px;padding:0 10px;
+    background:var(--bg);border-bottom:1px solid var(--line)}
+  .headerTitle{flex:1;text-align:center;font-size:1.0625rem;font-weight:600;letter-spacing:-.01em}
+  .iconBtn{width:40px;height:40px;min-width:40px;border:0;background:none;color:var(--text);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .iconBtn:active{background:var(--surface)}
+  .iconBtn svg{width:24px;height:24px}
+  /* ---------- drawer ---------- */
+  .drawerBackdrop{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.32);opacity:0;pointer-events:none;transition:opacity .22s ease}
+  .drawerBackdrop.open{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;left:0;bottom:0;z-index:51;width:min(84vw,340px);background:var(--bg);display:flex;flex-direction:column;
+    transform:translateX(-102%);transition:transform .26s ease;box-shadow:var(--shadow-lg);padding:10px 12px calc(14px + env(safe-area-inset-bottom))}
+  .drawer.open{transform:translateX(0)}
+  .drawerSearchRow{display:flex;align-items:center;gap:4px}
+  .drawerSearch{flex:1;display:flex;align-items:center;gap:7px;background:var(--surface);border-radius:10px;padding:8px 10px;color:var(--muted)}
+  .drawerSearch svg{width:18px;height:18px;flex:none}
+  .drawerSearch input{flex:1;min-width:0;border:0;background:none;color:var(--text);font-size:.9375rem;font-family:inherit;outline:none}
+  .drawerSearch input::placeholder{color:var(--muted)}
+  .drawerBrand{display:flex;align-items:center;gap:9px;padding:14px 4px 6px;font-size:1.0625rem;font-weight:700;letter-spacing:-.01em}
+  .drawerBrand img{height:30px;width:auto;border-radius:8px;display:block}
+  .drawerNav{display:flex;flex-direction:column;padding:2px 0 8px}
+  .drawerItem{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--text);font-size:1rem;font-weight:500;text-align:left;padding:11px 6px;cursor:pointer;border-radius:10px}
+  .drawerItem:active{background:var(--surface)}
+  .drawerItem svg{width:22px;height:22px;flex:none}
+  .drawerHistLabel{font-size:.8125rem;font-weight:600;color:var(--muted);padding:8px 6px 4px;border-top:1px solid var(--line)}
+  .drawerHistory{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+  .histItem{display:flex;align-items:center;gap:11px;width:100%;border:0;background:none;color:var(--text);font-size:.9375rem;text-align:left;padding:9px 6px;cursor:pointer;border-radius:10px}
+  .histItem:active{background:var(--surface)}
+  .histItem .bubble{width:34px;height:34px;min-width:34px;border-radius:50%;background:#e3f0ff;color:#2563eb;display:flex;align-items:center;justify-content:center}
+  body.dark .histItem .bubble{background:rgba(37,99,235,.2)}
+  .histItem .bubble svg{width:18px;height:18px}
+  .histItem span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .histEmpty{color:var(--muted);font-size:.875rem;padding:8px 6px}
+  .drawerFoot{border-top:1px solid var(--line);padding-top:10px}
+  .drawerFoot .accountArea{margin:0}
+  .drawerFoot .btnGhost{width:100%}
+  .drawerFoot .accountInfo{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .drawerFoot .accountEmail{max-width:150px}
+  /* account */
+  .accountArea{display:flex;align-items:center;gap:6px;margin-left:8px}
+  .accountInfo{display:flex;align-items:center;gap:6px}
+  .avatar{width:28px;height:28px;min-width:28px;border-radius:50%;background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8125rem}
+  .accountEmail{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.75rem;color:var(--muted);font-weight:600}
+  /* ---------- main / home ---------- */
+  main{max-width:720px;margin:0 auto;padding:8px 14px 120px}
+  .greeting{text-align:center;padding:9vh 8px 4px}
+  .greeting h1{font-size:1.7rem;line-height:1.2;letter-spacing:-.03em;margin:0 0 8px;font-weight:700}
+  .greeting p{color:var(--muted);font-size:.9375rem;margin:0}
+  .seg{display:flex;gap:0;width:min(340px,88%);margin:22px auto 0;background:var(--track);border-radius:999px;padding:4px}
+  .seg button{flex:1;border:0;background:none;color:var(--muted);font-size:1rem;font-weight:500;padding:10px 0;border-radius:999px;cursor:pointer}
+  .seg button.on{background:var(--card);color:var(--text);font-weight:600;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+  .chipsRow{display:flex;gap:8px;overflow-x:auto;padding:18px 2px 6px;scrollbar-width:none}
+  .chipsRow::-webkit-scrollbar{display:none}
+  .chipsRow .chips{display:flex;gap:8px}
+  .chipBtn{flex:0 0 auto;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;padding:10px 14px;font-size:.9375rem;font-weight:500;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+  .chipBtn:active{background:var(--surface)}
+  /* buttons / inputs (shared) */
+  .btn{border:0;border-radius:999px;padding:13px 18px;font-size:.9375rem;font-weight:700;cursor:pointer;color:#fff;width:100%;
+    background:linear-gradient(135deg,#fb923c,#f97316 55%,#ea580c);box-shadow:0 10px 24px rgba(234,88,12,.35)}
+  .btn:disabled{opacity:.55;cursor:wait}
+  .btnGhost{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:9px 14px;font-size:.8125rem;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+  .btnGhost:active{background:var(--surface)}
+  label{font-size:.75rem;color:var(--muted);font-weight:600;display:block;margin-bottom:5px}
+  textarea,select,input[type=text],input[type=email],input[type=password]{width:100%;border-radius:12px;border:1px solid var(--line2);background:var(--card);color:var(--text);padding:11px 12px;font-size:1rem;font-family:inherit}
   textarea:focus,select:focus,input[type=text]:focus,input[type=email]:focus,input[type=password]:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--ring);outline:none}
   textarea{min-height:110px;resize:vertical}
   .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .btn{border:0;border-radius:999px;padding:13px 18px;font-size:15px;font-weight:700;cursor:pointer;color:#fff;
-    background:linear-gradient(135deg,#fb923c,#f97316 55%,#ea580c);box-shadow:0 10px 26px rgba(234,88,12,.42),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .15s ease,box-shadow .15s ease,filter .15s ease}
-  .btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.05);box-shadow:0 14px 30px rgba(234,88,12,.5),inset 0 1px 0 rgba(255,255,255,.25)}
-  .btn:active:not(:disabled){transform:translateY(0)}
-  .btn:disabled{opacity:.55;cursor:wait}
-  .btnGhost{border:1px solid var(--line2);background:var(--surface);color:var(--text);border-radius:999px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;transition:border-color .15s ease,background .15s ease;text-decoration:none;display:inline-block;text-align:center}
-  .btnGhost:hover{border-color:rgba(255,255,255,.3);background:var(--surface2)}
-  .chips{display:flex;flex-wrap:wrap;gap:8px}
-  .statusCard{padding:12px 14px;margin-top:14px;display:none}
+  .glass{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
+  /* preview + gallery */
+  .preview{margin-top:18px}
+  .playerWrap{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:9/16;max-height:520px;margin:0 auto;box-shadow:var(--shadow-lg)}
+  .playerWrap video{width:100%;height:100%;object-fit:cover;display:block}
+  .playerWrap .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#a8a29e;text-align:center;padding:20px;font-size:.875rem}
+  .previewTitle{font-weight:700;margin:10px 2px 2px}
+  .previewMeta{color:var(--muted);font-size:.75rem;margin:0 2px}
+  .stories{display:flex;gap:14px;overflow-x:auto;padding:10px 2px 12px;scrollbar-width:none}
+  .stories::-webkit-scrollbar{display:none}
+  .story{flex:0 0 auto;width:74px;text-align:center;cursor:pointer;background:none;border:0;color:var(--text);padding:0}
+  .story .ring{width:62px;height:62px;border-radius:50%;padding:3px;background:linear-gradient(135deg,#f97316,#f59e0b);margin:0 auto}
+  .story .ring i{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:var(--card);color:var(--accent);font-style:normal;font-weight:800;font-size:1.25rem}
+  .story small{display:block;margin-top:5px;font-size:.6875rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:6px}
+  @media(min-width:720px){.gallery{grid-template-columns:repeat(3,1fr)}}
+  .card{padding:10px}
+  .card video{width:100%;border-radius:12px;background:#000;aspect-ratio:9/16;object-fit:cover}
+  .card h3{font-size:.875rem;margin:8px 2px 2px}
+  .card p{font-size:.75rem;color:var(--muted);margin:0 2px 8px;line-height:1.45}
+  .card .actions{display:flex;gap:8px}
+  .mineBar{display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;font-size:.8125rem;color:var(--muted)}
+  .mineBar.show{display:flex}
+  /* status */
+  .statusCard{padding:12px 14px;margin-top:16px;display:none}
   .statusCard.show{display:block}
   .statusCard .st{font-weight:700}
-  .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}
-  .bar i{display:block;height:100%;width:35%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--amber));animation:slide 1.4s infinite ease-in-out}
+  .bar{height:8px;border-radius:99px;background:var(--surface);overflow:hidden;margin-top:8px}
+  .bar i{display:block;height:100%;width:35%;border-radius:99px;background:linear-gradient(90deg,var(--accent2),#f59e0b);animation:slide 1.4s infinite ease-in-out}
   @keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(280%)}}
   @media(prefers-reduced-motion:reduce){.bar i{animation:none}}
-  /* gallery */
-  .gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-  @media(min-width:860px){.gallery{grid-template-columns:repeat(3,1fr)}}
-  .card{padding:10px;transition:transform .18s ease,border-color .18s ease}
-  .card:hover{transform:translateY(-2px);border-color:var(--line2)}
-  .card video{width:100%;border-radius:12px;background:#000;aspect-ratio:9/16;object-fit:cover;border:1px solid var(--line)}
-  .card h3{font-size:14px;margin:8px 2px 2px}
-  .card p{font-size:12px;color:var(--muted);margin:0 2px 8px;line-height:1.45}
-  .card .actions{display:flex;gap:8px}
-  /* tool rail */
-  .rail{position:fixed;right:8px;top:50%;transform:translateY(-50%);z-index:40;display:flex;flex-direction:column;gap:8px}
-  .rail button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line2);background:rgba(28,25,23,.88);backdrop-filter:blur(14px);color:#fdba74;font-size:19px;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.45);transition:transform .15s ease,border-color .15s ease}
-  .rail button:hover{transform:scale(1.06);border-color:rgba(255,255,255,.3)}
-  /* bottom nav */
-  nav{position:fixed;bottom:0;left:0;right:0;z-index:40;display:flex;justify-content:space-around;padding:8px 6px calc(8px + env(safe-area-inset-bottom));
-    background:rgba(12,10,9,.88);backdrop-filter:blur(16px) saturate(140%);border-top:1px solid var(--line)}
-  nav button{background:none;border:0;color:var(--muted);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:4px 10px}
-  nav button b{font-size:19px;font-weight:400}
-  nav button.on{color:var(--accent)}
-  section{margin-top:16px}
-  .howto{padding:14px}
-  .howto ol{margin:8px 0 0;padding-left:20px;color:var(--muted);font-size:13px;line-height:1.65}
-  .err{color:#f87171;font-size:13px}
-  /* account + auth */
-  @media(max-width:600px){header .pill{display:none}}
-  .accountArea{display:flex;align-items:center;gap:6px;margin-left:8px}
-  .accountInfo{display:flex;align-items:center;gap:6px}
-  .avatar{width:28px;height:28px;min-width:28px;border-radius:50%;background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
-  .accountEmail{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--muted);font-weight:600}
-  .authOverlay{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:16px}
-  .authCard{position:relative;width:100%;max-width:400px;padding:20px;display:flex;flex-direction:column;gap:8px}
+  /* ---------- composer ---------- */
+  .composer{position:fixed;left:0;right:0;bottom:0;z-index:45;display:flex;align-items:center;gap:8px;
+    padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+  .composerInner{display:flex;align-items:center;gap:8px;width:100%;max-width:720px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 6px 6px 8px;box-shadow:var(--shadow)}
+  .roundBtn{width:40px;height:40px;min-width:40px;border-radius:50%;border:1.5px solid var(--text);background:none;color:var(--text);font-size:1.375rem;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .composerInner input{flex:1;min-width:0;border:0;background:none;color:var(--text);font-size:1rem;font-family:inherit;outline:none;padding:10px 4px}
+  .composerInner input::placeholder{color:var(--faint)}
+  .sendBtn{width:42px;height:42px;min-width:42px;border:0;border-radius:50%;background:linear-gradient(135deg,#fb923c,#ea580c);color:#fff;font-size:1.25rem;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 16px rgba(234,88,12,.35)}
+  .sendBtn:disabled{opacity:.5}
+  /* ---------- bottom sheet ---------- */
+  .sheetBackdrop{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .22s ease}
+  .sheetBackdrop.open{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:56;background:var(--bg);border-radius:24px 24px 0 0;box-shadow:0 -18px 48px rgba(0,0,0,.22);
+    transform:translateY(105%);transition:transform .28s ease;padding:12px 16px calc(18px + env(safe-area-inset-bottom));max-height:88dvh;overflow-y:auto}
+  .sheet.open{transform:translateY(0)}
+  .sheetInner{max-width:720px;margin:0 auto}
+  .sheetHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+  .modeSeg{display:flex;background:var(--track);border-radius:12px;padding:3px}
+  .modeSeg button{border:0;background:none;color:var(--muted);font-size:.9375rem;font-weight:500;padding:8px 18px;border-radius:9px;cursor:pointer}
+  .modeSeg button.on{background:var(--card);color:var(--text);font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+  .modeSeg button:disabled{opacity:.45;cursor:default}
+  .sheetNote{color:var(--muted);font-size:.8125rem;margin:0 0 12px}
+  .sheet form{display:flex;flex-direction:column;gap:12px}
+  .sheet .btn{margin-top:2px}
+  /* ---------- profile ---------- */
+  .profileView{max-width:720px;margin:0 auto;padding:6px 14px 40px;background:var(--bg2);min-height:calc(100dvh - 56px)}
+  .profileTop{display:flex;justify-content:flex-end;padding:6px 0}
+  .avatarBig{width:120px;height:120px;border-radius:50%;margin:14px auto 12px;background:linear-gradient(135deg,#fb923c,#ea580c);color:#fff;display:flex;align-items:center;justify-content:center;font-size:3rem;font-weight:400;box-shadow:0 12px 28px rgba(234,88,12,.3)}
+  .profileName{text-align:center;font-size:1.375rem;font-weight:700;letter-spacing:-.02em}
+  .profileHandle{text-align:center;color:var(--muted);font-size:.9375rem;margin-top:4px}
+  .acctPill{display:table;margin:14px auto 4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 22px;font-weight:600;font-size:1rem}
+  .profileSignIn{max-width:320px;margin:14px auto 4px}
+  .settingsGroup{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:18px;box-shadow:0 4px 16px rgba(0,0,0,.04)}
+  .setRow{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--text);font-size:1rem;text-align:left;padding:13px 14px;cursor:pointer;border-bottom:1px solid var(--line)}
+  .setRow:last-child{border-bottom:0}
+  .setRow:active{background:var(--surface)}
+  div.setRow{cursor:default}
+  .setIcon{width:36px;height:36px;min-width:36px;border-radius:10px;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.0625rem;font-weight:700}
+  .setLabel{flex:1;min-width:0}
+  .setValue{color:var(--faint);font-size:.9375rem}
+  .switch{position:relative;display:inline-block;width:51px;height:31px;flex:none}
+  .switch input{opacity:0;width:0;height:0}
+  .switch span{position:absolute;inset:0;background:#e9e9ea;border-radius:999px;transition:background .18s ease;cursor:pointer}
+  .switch span::before{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .18s ease}
+  .switch input:checked + span{background:#34c759}
+  .switch input:checked + span::before{transform:translateX(20px)}
+  body.dark .switch span{background:#3a352f}
+  body.dark .switch input:checked + span{background:#34c759}
+  .howto{padding:14px;margin-top:18px}
+  .howto ol{margin:8px 0 0;padding-left:20px;color:var(--muted);font-size:.8125rem;line-height:1.65}
+  /* ---------- auth overlay ---------- */
+  .authOverlay{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+  .authCard{position:relative;width:100%;max-width:400px;padding:20px;display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-lg)}
   .authCard h2{margin:4px 24px 0 0}
-  .authClose{position:absolute;top:8px;right:10px;border:0;background:none;font-size:22px;line-height:1;color:var(--muted);cursor:pointer;padding:4px}
+  .authLogo{display:block;height:56px;width:auto;margin:2px auto 0;border-radius:12px}
+  .authClose{position:absolute;top:8px;right:10px;border:0;background:none;font-size:1.375rem;line-height:1;color:var(--muted);cursor:pointer;padding:4px}
   .authTabs{display:flex;gap:8px}
-  .authTabs button{flex:1;border:1px solid var(--line2);background:var(--surface);color:var(--text);border-radius:999px;padding:9px 12px;font-size:13px;font-weight:700;cursor:pointer}
-  .authTabs button.on{background:rgba(249,115,22,.16);border-color:rgba(249,115,22,.5);color:#fdba74}
-  .btnGoogle{background:#1c1917;color:var(--text);border:1px solid var(--line2);box-shadow:none}
-  .authDivider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:2px 0}
-  .authDivider::before,.authDivider::after{content:"";flex:1;height:1px;background:var(--line2)}
-  .mineBar{display:none;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:13px;color:var(--muted)}
-  .mineBar.show{display:flex}
+  .authTabs button{flex:1;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px;padding:9px 12px;font-size:.8125rem;font-weight:700;cursor:pointer}
+  .authTabs button.on{background:var(--accent-soft);border-color:#fdba74;color:#9a3412}
+  body.dark .authTabs button.on{color:#fdba74}
+  .btnGoogle{background:var(--card);color:var(--text);border:1px solid var(--line2);box-shadow:none;width:100%}
+  .authDivider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.75rem;margin:2px 0}
+  .authDivider::before,.authDivider::after{content:"";flex:1;height:1px;background:var(--line)}
 </style>
 </head>
 <body>
-<header>
-  <img class="logoImg" src="/logo.png" alt="BUZZ">
-  <div class="pill">Online video generator</div>
-  <div class="accountArea" id="accountArea">
-    <button class="btnGhost" id="signInBtn" type="button">Sign in</button>
-    <span class="accountInfo" id="accountInfo" style="display:none">
-      <span class="avatar" id="accountAvatar">?</span>
-      <span class="accountEmail" id="accountEmail"></span>
-      <button class="btnGhost" id="myVideosBtn" type="button">My videos</button>
-      <button class="btnGhost" id="signOutBtn" type="button">Sign out</button>
-    </span>
-  </div>
+<header class="appHeader">
+  <button class="iconBtn" id="drawerBtn" type="button" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button>
+  <div class="headerTitle" id="headerTitle">New Video</div>
+  <button class="iconBtn" id="headerAccountBtn" type="button" aria-label="Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg></button>
 </header>
 
-<div class="rail" aria-label="Tools">
-  <button type="button" title="Generate" onclick="document.getElementById('generate').scrollIntoView({behavior:'smooth'})">✦</button>
-  <button type="button" title="Gallery" onclick="document.getElementById('gallerySec').scrollIntoView({behavior:'smooth'})">▦</button>
-  <button type="button" title="Templates" onclick="document.getElementById('templates').scrollIntoView({behavior:'smooth'})">▤</button>
-  <button type="button" title="How it works" onclick="document.getElementById('howto').scrollIntoView({behavior:'smooth'})">?</button>
-</div>
-
-<main>
-  <div class="hero">
-    <h1>Describe it.<br><span>Watch it.</span></h1>
-    <p>BUZZ turns a written idea into a real video. Type your prompt, and Muse AI generates the clip — then it plays here and joins the gallery below.</p>
-    <div class="steps"><span>1 · Describe</span><span>2 · Generate</span><span>3 · Watch &amp; download</span></div>
+<div class="drawerBackdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="drawer" aria-label="Menu">
+  <div class="drawerSearchRow">
+    <label class="drawerSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg><input id="drawerSearch" type="text" placeholder="Search videos" autocomplete="off"></label>
+    <button class="iconBtn" id="drawerComposeBtn" type="button" aria-label="New video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+    <button class="iconBtn" id="drawerCloseBtn" type="button" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button>
   </div>
-  <div class="stories" id="storiesRow" aria-label="Recent videos"></div>
+  <div class="drawerBrand"><img src="/logo.png" alt="BUZZ"><span>BUZZ</span></div>
+  <nav class="drawerNav">
+    <button class="drawerItem" data-nav="new" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>New Video</button>
+    <button class="drawerItem" data-nav="library" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Library</button>
+    <button class="drawerItem" data-nav="mine" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z"/></svg>My Videos</button>
+    <button class="drawerItem" data-nav="settings" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z"/></svg>Settings</button>
+  </nav>
+  <div class="drawerHistLabel">Recent videos</div>
+  <div class="drawerHistory" id="drawerHistory"></div>
+  <div class="drawerFoot">
+    <div class="accountArea" id="accountArea">
+      <button class="btnGhost" id="signInBtn" type="button">Sign in</button>
+      <span class="accountInfo" id="accountInfo" style="display:none">
+        <span class="avatar" id="accountAvatar">?</span>
+        <span class="accountEmail" id="accountEmail"></span>
+        <button class="btnGhost" id="myVideosBtn" type="button">My videos</button>
+        <button class="btnGhost" id="signOutBtn" type="button">Sign out</button>
+      </span>
+    </div>
+  </div>
+</aside>
 
-  <div class="grid">
-    <section class="glass preview" aria-label="Preview">
-      <h2>Preview</h2>
+<main id="mainView">
+  <div class="seg" role="tablist" aria-label="View">
+    <button type="button" id="segCreate" class="on">Create</button>
+    <button type="button" id="segGallery">Gallery</button>
+  </div>
+
+  <section class="view" id="viewCreate">
+    <div class="greeting">
+      <h1>How can I assist you today?</h1>
+      <p>Describe it, and BUZZ will make the video.</p>
+    </div>
+    <div class="chipsRow">
+      <button class="chipBtn" id="aiCreationChip" type="button">✦ AI Creation</button>
+      <div class="chips" id="templateChips"></div>
+    </div>
+    <section class="preview" id="previewSec" style="display:none" aria-label="Preview">
       <div class="playerWrap">
         <video id="player" controls playsinline preload="none"></video>
         <div class="empty" id="playerEmpty">🎬<div>Your generated video will play here.<br>Enter a prompt and press Generate.</div></div>
@@ -160,54 +259,41 @@
       <div class="previewTitle" id="previewTitle">No video yet</div>
       <p class="previewMeta" id="previewMeta">Completed videos appear below and play here.</p>
     </section>
+  </section>
 
-    <section id="generate" aria-label="Generate">
-      <form class="glass" id="promptForm">
-        <h2 style="margin:0">Make a video</h2>
-        <div>
-          <label for="prompt">Video prompt</label>
-          <textarea id="prompt" maxlength="2000" placeholder="Describe the video you want — scene, character, action, setting, mood…" required></textarea>
-        </div>
-        <div class="row">
-          <div>
-            <label for="aspect">Aspect ratio</label>
-            <select id="aspect"><option value="9:16">9:16 — vertical</option><option value="16:9">16:9 — wide</option></select>
-          </div>
-          <div>
-            <label for="language">Language</label>
-            <select id="language"><option>English</option><option>Indonesian</option><option>French</option><option>Spanish</option><option>Other</option></select>
-          </div>
-        </div>
-        <div>
-          <label for="character">Character description (optional)</label>
-          <input type="text" id="character" maxlength="500" placeholder="e.g. Ada, round face, blue hair, black clothes with yellow accents">
-        </div>
-        <button class="btn" id="submitBtn" type="submit">✦ Generate video</button>
-        <p class="muted" style="margin:0">Generation is not instant. Your prompt joins a queue, Muse AI generates the video (about 10 seconds per clip), and the result appears here and in the private studio. This page checks for your result automatically.</p>
-        <p class="err" id="formError" role="alert"></p>
-      </form>
-
-      <div class="glass statusCard" id="statusCard">
-        <div class="st" id="statusText">Queued…</div>
-        <p class="muted" id="statusDetail" style="margin:6px 0 0"></p>
-        <div class="bar" id="statusBar"><i></i></div>
-      </div>
-
-      <div class="glass" id="templates" style="padding:14px;margin-top:14px">
-        <h2>Templates</h2>
-        <div class="chips" id="templateChips"></div>
-      </div>
-    </section>
-  </div>
-
-  <section id="gallerySec" aria-label="Gallery">
+  <section class="view" id="viewGallery" style="display:none" aria-label="Gallery">
+    <div class="stories" id="storiesRow" aria-label="Recent videos"></div>
     <h2>Gallery — videos made here</h2>
     <div class="mineBar" id="mineBar"><span>Showing only your videos.</span><button class="btnGhost" id="showAllBtn" type="button">Show all videos</button></div>
     <div class="gallery" id="gallery"></div>
     <p class="muted" id="galleryEmpty">No completed videos yet. Be the first to generate one.</p>
   </section>
 
-  <section class="glass howto" id="howto" aria-label="How it works">
+  <div class="glass statusCard" id="statusCard">
+    <div class="st" id="statusText">Queued…</div>
+    <p class="muted" id="statusDetail" style="margin:6px 0 0"></p>
+    <div class="bar" id="statusBar"><i></i></div>
+  </div>
+</main>
+
+<section class="profileView" id="viewProfile" style="display:none" aria-label="Profile and settings">
+  <div class="profileTop"><button class="btnGhost" id="profileDoneBtn" type="button">Done</button></div>
+  <div class="avatarBig" id="profileAvatar">?</div>
+  <div class="profileName" id="profileName">Welcome to BUZZ</div>
+  <div class="profileHandle" id="profileHandle">Sign in to link your videos to your account.</div>
+  <div class="acctPill" id="profileAcctPill" style="display:none">BUZZ Account</div>
+  <div class="profileSignIn"><button class="btn" id="profileSignInBtn" type="button">Sign in</button></div>
+  <div class="settingsGroup">
+    <button class="setRow" id="rowMine" type="button"><span class="setIcon" style="background:#2563eb">▦</span><span class="setLabel">My videos</span><span class="setValue">›</span></button>
+    <button class="setRow" id="rowTextSize" type="button"><span class="setIcon" style="background:#6b7280">AA</span><span class="setLabel">Text size</span><span class="setValue" id="textSizeValue">Medium ›</span></button>
+    <div class="setRow"><span class="setIcon" style="background:#7c3aed">◐</span><span class="setLabel">Dark theme</span><label class="switch"><input type="checkbox" id="themeToggle"><span></span></label></div>
+    <div class="setRow"><span class="setIcon" style="background:#0ea5e9">↺</span><span class="setLabel">New video on startup</span><label class="switch"><input type="checkbox" id="startupToggle"><span></span></label></div>
+  </div>
+  <div class="settingsGroup">
+    <button class="setRow" id="rowAbout" type="button"><span class="setIcon" style="background:#ea580c">ⓘ</span><span class="setLabel">About BUZZ</span><span class="setValue">›</span></button>
+    <button class="setRow" id="rowSignOut" type="button" style="display:none"><span class="setIcon" style="background:#dc2626">↩</span><span class="setLabel" style="color:#dc2626">Sign out</span></button>
+  </div>
+  <section class="glass howto" id="howto" style="display:none" aria-label="How it works">
     <h2>How it works</h2>
     <ol>
       <li>You enter a video prompt on this public page. It joins a queue — nothing is generated instantly.</li>
@@ -217,14 +303,50 @@
     </ol>
     <p class="muted">BUZZ is the public online video generator for a private studio. Prompts and finished videos shown here are public. Please do not submit private or sensitive material.</p>
   </section>
-</main>
+  <p class="muted" style="text-align:center;margin-top:18px">BUZZ · Online video generator</p>
+</section>
 
-<nav aria-label="Main">
-  <button type="button" class="on" onclick="window.scrollTo({top:0,behavior:'smooth'})"><b>⌂</b>Home</button>
-  <button type="button" onclick="document.getElementById('generate').scrollIntoView({behavior:'smooth'})"><b>✦</b>Generate</button>
-  <button type="button" onclick="document.getElementById('gallerySec').scrollIntoView({behavior:'smooth'})"><b>▦</b>Gallery</button>
-  <button type="button" onclick="document.getElementById('howto').scrollIntoView({behavior:'smooth'})"><b>?</b>About</button>
-</nav>
+<div class="composer" id="composer">
+  <div class="composerInner">
+    <button class="roundBtn" id="quickPlus" type="button" aria-label="Creation options">+</button>
+    <input id="quickPrompt" type="text" placeholder="Describe your video…" maxlength="2000" autocomplete="off">
+    <button class="sendBtn" id="quickSend" type="button" aria-label="Generate video">↑</button>
+  </div>
+</div>
+
+<div class="sheetBackdrop" id="sheetBackdrop"></div>
+<div class="sheet" id="createSheet" role="dialog" aria-label="Create video">
+  <div class="sheetInner">
+    <div class="sheetHead">
+      <div class="modeSeg"><button type="button" id="modeImage" disabled>Image</button><button type="button" id="modeVideo" class="on">Video</button></div>
+      <button class="iconBtn" id="sheetClose" type="button" aria-label="Close">×</button>
+    </div>
+    <p class="sheetNote">Video only for now — image generation isn't available on BUZZ yet.</p>
+    <form id="promptForm">
+      <div>
+        <label for="prompt">Describe your video</label>
+        <textarea id="prompt" maxlength="2000" placeholder="Describe the video you want — scene, character, action, setting, mood…" required></textarea>
+      </div>
+      <div class="row">
+        <div>
+          <label for="aspect">Aspect ratio</label>
+          <select id="aspect"><option value="9:16">9:16 — vertical</option><option value="16:9">16:9 — wide</option></select>
+        </div>
+        <div>
+          <label for="language">Language</label>
+          <select id="language"><option>English</option><option>Indonesian</option><option>French</option><option>Spanish</option><option>Other</option></select>
+        </div>
+      </div>
+      <div>
+        <label for="character">Character description (optional)</label>
+        <input type="text" id="character" maxlength="500" placeholder="e.g. Ada, round face, blue hair, black clothes with yellow accents">
+      </div>
+      <button class="btn" id="submitBtn" type="submit">✦ Generate video</button>
+      <p class="muted" style="margin:0">Generation is not instant. Your prompt joins a queue, Muse AI generates the video (about 10 seconds per clip), and the result appears here and in the gallery.</p>
+      <p class="err" id="formError" role="alert"></p>
+    </form>
+  </div>
+</div>
 
 <div class="authOverlay" id="authOverlay" role="dialog" aria-modal="true" aria-label="Sign in" style="display:none">
   <div class="glass authCard">
@@ -268,7 +390,7 @@ function setPreview(job, autoplay){
   const player = $('player');
   $('previewTitle').textContent = job.title || 'Generated video';
   $('previewMeta').textContent = 'Prompt: ' + esc(job.prompt||'');
-  if(job.videoUrl){ player.src = job.videoUrl; $('playerEmpty').style.display='none'; if(autoplay) player.play().catch(()=>{}); }
+  if(job.videoUrl){ const ps=$('previewSec'); if(ps) ps.style.display='block'; player.src = job.videoUrl; $('playerEmpty').style.display='none'; if(autoplay) player.play().catch(()=>{}); }
 }
 function renderStories(items){
   const row = $('storiesRow'); row.innerHTML='';
@@ -292,7 +414,7 @@ function renderGallery(items){
     const p=document.createElement('p'); p.textContent=(job.prompt||'') + ' · ' + (job.aspectRatio||'') + ' · ' + (job.language||'');
     const acts=document.createElement('div'); acts.className='actions';
     const play=document.createElement('button'); play.className='btnGhost'; play.type='button'; play.textContent='▶ Play here';
-    play.addEventListener('click',()=>{ setPreview(job, true); document.querySelector('.preview').scrollIntoView({behavior:'smooth'}); });
+    play.addEventListener('click',()=>{ setPreview(job, true); if(typeof showView==='function') showView('create'); document.querySelector('.preview').scrollIntoView({behavior:'smooth'}); });
     const dl=document.createElement('a'); dl.className='btnGhost'; dl.textContent='⤓ Download'; dl.href=job.videoUrl||'#'; dl.setAttribute('download','');
     acts.append(play,dl); card.append(v,h,p,acts); g.appendChild(card);
   });
@@ -302,7 +424,7 @@ async function loadGallery(){
     const r=await fetch('/api/gallery',{cache:'no-store'});
     const data=await r.json();
     const items=(data.items||[]).map(j=>({...j, title: j.title || ('Video — ' + (j.prompt||'').slice(0,32))}));
-    renderStories(items); renderGallery(items);
+    renderStories(items); renderGallery(items); renderDrawerHistory(items);
     if(items[0] && !$('player').src) setPreview(items[0], false);
   }catch(e){ /* gallery loads on next refresh */ }
 }
@@ -392,6 +514,176 @@ setTimeout(()=>{
 }, 6000);
 renderTemplates();
 loadGallery();
+initBuzzShell();
+
+/* BUZZ app shell: views, drawer, creation sheet, and local preferences.
+   Only ever touches presentation and local settings; all generation,
+   gallery, and account behaviour stays in the code above. */
+let __buzzLastItems = [];
+function __buzzApplyTextSize(v){
+  document.body.classList.remove('ts-s','ts-l');
+  if(v==='s') document.body.classList.add('ts-s');
+  if(v==='l') document.body.classList.add('ts-l');
+  const el = $('textSizeValue');
+  if(el) el.textContent = (v==='s'?'Small':v==='l'?'Large':'Medium') + ' ›';
+}
+function showView(name){
+  const create = $('viewCreate'), gallery = $('viewGallery'), profile = $('viewProfile'), main = $('mainView'), composer = $('composer');
+  const title = $('headerTitle');
+  if(create) create.style.display = name==='create' ? '' : 'none';
+  if(gallery) gallery.style.display = name==='gallery' ? '' : 'none';
+  if(profile) profile.style.display = name==='profile' ? '' : 'none';
+  if(main) main.style.display = name==='profile' ? 'none' : '';
+  if(composer) composer.style.display = name==='profile' ? 'none' : '';
+  if($('segCreate')) $('segCreate').classList.toggle('on', name==='create');
+  if($('segGallery')) $('segGallery').classList.toggle('on', name==='gallery');
+  if(title) title.textContent = name==='gallery' ? 'Gallery' : name==='profile' ? 'Profile' : 'New Video';
+  closeDrawer();
+  window.scrollTo({top:0});
+}
+function openDrawer(){
+  const d = $('drawer'), b = $('drawerBackdrop');
+  if(d) d.classList.add('open');
+  if(b) b.classList.add('open');
+}
+function closeDrawer(){
+  const d = $('drawer'), b = $('drawerBackdrop');
+  if(d) d.classList.remove('open');
+  if(b) b.classList.remove('open');
+}
+function openSheet(){
+  const s = $('createSheet'), b = $('sheetBackdrop');
+  if(s) s.classList.add('open');
+  if(b) b.classList.add('open');
+}
+function closeSheet(){
+  const s = $('createSheet'), b = $('sheetBackdrop');
+  if(s) s.classList.remove('open');
+  if(b) b.classList.remove('open');
+}
+function __buzzSyncPrompt(fromQuick){
+  const q = $('quickPrompt'), p = $('prompt');
+  if(!q || !p) return;
+  if(fromQuick) p.value = q.value; else q.value = p.value;
+}
+function renderDrawerHistory(items){
+  if(items) __buzzLastItems = items;
+  const wrap = $('drawerHistory');
+  if(!wrap) return;
+  const q = ($('drawerSearch') ? $('drawerSearch').value : '').trim().toLowerCase();
+  const list = (__buzzLastItems||[]).filter((j)=>{
+    if(!q) return true;
+    return ((j.title||'') + ' ' + (j.prompt||'')).toLowerCase().includes(q);
+  });
+  wrap.innerHTML = '';
+  if(!list.length){
+    const e = document.createElement('div');
+    e.className = 'histEmpty';
+    e.textContent = 'No videos yet.';
+    wrap.appendChild(e);
+    return;
+  }
+  list.slice(0,30).forEach((job)=>{
+    const b = document.createElement('button');
+    b.className = 'histItem'; b.type = 'button';
+    b.innerHTML = '<span class="bubble"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z"/></svg></span><span></span>';
+    b.querySelector('span:last-child').textContent = job.title || ('Video — ' + (job.prompt||'').slice(0,32));
+    b.addEventListener('click', ()=>{ setPreview(job, true); showView('create'); });
+    wrap.appendChild(b);
+  });
+}
+function __buzzFillProfile(){
+  const email = $('accountEmail') ? $('accountEmail').textContent.trim() : '';
+  const initial = $('accountAvatar') ? $('accountAvatar').textContent.trim() : '?';
+  const signedIn = !!email;
+  const av = $('profileAvatar'), nm = $('profileName'), hd = $('profileHandle');
+  if(av) av.textContent = signedIn ? initial : '?';
+  if(nm) nm.textContent = signedIn ? email.split('@')[0] : 'Welcome to BUZZ';
+  if(hd) hd.textContent = signedIn ? email : 'Sign in to link your videos to your account.';
+  const pill = $('profileAcctPill');
+  if(pill) pill.style.display = signedIn ? '' : 'none';
+  const si = $('profileSignInBtn');
+  if(si) si.style.display = signedIn ? 'none' : '';
+  const so = $('rowSignOut');
+  if(so) so.style.display = signedIn ? '' : 'none';
+}
+function initBuzzShell(){
+  try{
+    if(localStorage.getItem('buzz-theme')==='dark'){
+      document.body.classList.add('dark');
+      const t = $('themeToggle'); if(t) t.checked = true;
+    }
+  }catch(e){}
+  try{ __buzzApplyTextSize(localStorage.getItem('buzz-text-size') || 'm'); }catch(e){}
+  try{
+    const su = localStorage.getItem('buzz-new-startup') === '1';
+    const st = $('startupToggle'); if(st) st.checked = su;
+    if(su){
+      const q = $('quickPrompt'), p = $('prompt');
+      if(q) q.value = '';
+      if(p) p.value = '';
+    }
+  }catch(e){}
+  const on = (id, ev, fn)=>{ const el = $(id); if(el) el.addEventListener(ev, fn); };
+  on('drawerBtn','click',openDrawer);
+  on('drawerCloseBtn','click',closeDrawer);
+  on('drawerBackdrop','click',closeDrawer);
+  on('drawerComposeBtn','click',()=>{ closeDrawer(); showView('create'); openSheet(); });
+  on('segCreate','click',()=>showView('create'));
+  on('segGallery','click',()=>showView('gallery'));
+  on('headerAccountBtn','click',()=>{
+    const email = $('accountEmail') ? $('accountEmail').textContent.trim() : '';
+    if(email){ __buzzFillProfile(); showView('profile'); }
+    else openAuth();
+  });
+  document.querySelectorAll('.drawerItem').forEach((b)=>{
+    b.addEventListener('click',()=>{
+      const nav = b.getAttribute('data-nav');
+      if(nav==='new'){ showView('create'); setTimeout(()=>{ const q=$('quickPrompt'); if(q) q.focus(); },60); }
+      if(nav==='library'){ showView('gallery'); }
+      if(nav==='mine'){ showView('gallery'); const m=$('myVideosBtn'); if(m) m.click(); }
+      if(nav==='settings'){ __buzzFillProfile(); showView('profile'); }
+    });
+  });
+  on('quickPlus','click',openSheet);
+  on('aiCreationChip','click',openSheet);
+  on('sheetClose','click',closeSheet);
+  on('sheetBackdrop','click',closeSheet);
+  on('quickPrompt','input',()=>__buzzSyncPrompt(true));
+  on('prompt','input',()=>__buzzSyncPrompt(false));
+  on('quickSend','click',()=>{
+    __buzzSyncPrompt(true);
+    const f = $('promptForm');
+    if(f && typeof f.requestSubmit === 'function') f.requestSubmit();
+  });
+  on('quickPrompt','keydown',(e)=>{
+    if(e.key === 'Enter'){ e.preventDefault(); __buzzSyncPrompt(true); const f=$('promptForm'); if(f && typeof f.requestSubmit==='function') f.requestSubmit(); }
+  });
+  on('drawerSearch','input',()=>renderDrawerHistory());
+  on('templateChips','click',()=>{ setTimeout(()=>__buzzSyncPrompt(false), 0); });
+  on('themeToggle','change',(e)=>{
+    document.body.classList.toggle('dark', e.target.checked);
+    try{ localStorage.setItem('buzz-theme', e.target.checked ? 'dark' : 'light'); }catch(err){}
+  });
+  on('rowTextSize','click',()=>{
+    let v = 'm';
+    try{ v = localStorage.getItem('buzz-text-size') || 'm'; }catch(e){}
+    v = v==='s' ? 'm' : v==='m' ? 'l' : 's';
+    __buzzApplyTextSize(v);
+    try{ localStorage.setItem('buzz-text-size', v); }catch(e){}
+  });
+  on('startupToggle','change',(e)=>{
+    try{ localStorage.setItem('buzz-new-startup', e.target.checked ? '1' : '0'); }catch(err){}
+  });
+  on('profileDoneBtn','click',()=>showView('create'));
+  on('profileSignInBtn','click',openAuth);
+  on('rowMine','click',()=>{ showView('gallery'); const m=$('myVideosBtn'); if(m) m.click(); });
+  on('rowSignOut','click',()=>{ const s=$('signOutBtn'); if(s) s.click(); });
+  on('rowAbout','click',()=>{ const h=$('howto'); if(h) h.style.display = h.style.display==='none' ? '' : 'none'; });
+  const pf = $('promptForm');
+  if(pf) pf.addEventListener('submit', ()=>{ closeSheet(); });
+  renderDrawerHistory(__buzzLastItems);
+}
 </script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
