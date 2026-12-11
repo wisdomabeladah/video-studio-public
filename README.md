@@ -1,6 +1,8 @@
-# Gemma Ink
+# BUZZ
 
-Gemma Ink is the public online video generator for the private AI Video Studio (Muse artifact `ai-video-studio`).
+BUZZ is the public online video generator for the private AI Video Studio (Muse artifact `ai-video-studio`).
+
+Renamed from Gemma Ink on 11 December 2026 to match `buzz.name.ng`. The BUZZ logo image replaces the text wordmark in the header and sign-in card. Backend names are unchanged: Firebase project `gemma-ink`, Vercel project `gemmaink`, Cloudflare Worker `gemma-ink`, R2 bucket `gemma-ink-videos`, and all API paths and job records keep their existing names. The two `index.html` files (Vercel and Cloudflare copies) are kept byte-identical.
 
 ## How the loop works
 
@@ -25,6 +27,7 @@ Generation is queued, never instant. No key is stored in this repository: `QUEUE
 - `GET /api/job?id=` — public job status.
 - `GET /api/gallery` — public completed videos (one entry per job id, by construction).
 - `GET /api/mine` — the signed-in user's own jobs; requires a valid Firebase ID token.
+- `GET /logo.png` — the BUZZ logo image, served by `api/logo.js` (PNG bytes embedded as base64, byte-identical to the cropped logo) via the `vercel.json` rewrite, because the GitHub snapshot push cannot carry binary files.
 
 ## Accounts (Firebase Authentication, added 10 Dec 2026)
 
