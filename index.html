@@ -198,6 +198,37 @@
   .btnGoogle{background:var(--card);color:var(--text);border:1px solid var(--line2);box-shadow:none;width:100%}
   .authDivider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.75rem;margin:2px 0}
   .authDivider::before,.authDivider::after{content:"";flex:1;height:1px;background:var(--line)}
+  /* chat session: WhatsApp-style thread + Flow-style portrait card */
+  .statusCard{display:none !important}
+  .greeting.hide{display:none}
+  .threadHead{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 2px;font-size:.8125rem;font-weight:600;color:var(--muted)}
+  .linkBtn{border:0;background:none;color:var(--accent);font-size:.8125rem;font-weight:600;cursor:pointer;padding:6px 2px}
+  .chatThread{display:flex;flex-direction:column;gap:16px;padding:6px 0 10px}
+  .msg{display:flex;flex-direction:column;align-items:flex-end;gap:8px;scroll-margin-top:70px}
+  .msgBubble{max-width:82%;background:var(--accent-soft);border:1px solid rgba(234,88,12,.28);color:var(--text);border-radius:18px 18px 6px 18px;padding:10px 13px;font-size:.9375rem;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+  .msgMeta{font-size:.6875rem;color:var(--faint);padding:0 4px}
+  .genCard{position:relative;width:min(280px,80vw);aspect-ratio:9/16;border-radius:20px;overflow:hidden;background:#171412;color:#fff;box-shadow:var(--shadow-lg);flex:none}
+  .genCard .blob{position:absolute;border-radius:50%;filter:blur(34px);opacity:.8;will-change:transform}
+  .genCard .b1{width:72%;height:46%;left:-12%;top:5%;background:#f97316;animation:buzzDrift1 7s ease-in-out infinite alternate}
+  .genCard .b2{width:62%;height:40%;right:-12%;top:38%;background:#a855f7;animation:buzzDrift2 9s ease-in-out infinite alternate}
+  .genCard .b3{width:76%;height:42%;left:8%;bottom:-10%;background:#0ea5e9;animation:buzzDrift1 11s ease-in-out infinite alternate-reverse}
+  @keyframes buzzDrift1{from{transform:translate(0,0) scale(1)}to{transform:translate(14%,10%) scale(1.12)}}
+  @keyframes buzzDrift2{from{transform:translate(0,0) scale(1.05)}to{transform:translate(-12%,-8%) scale(.94)}}
+  .genCard .veil{position:absolute;inset:0;background:rgba(10,8,6,.30)}
+  .genCard .genInner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:18px}
+  .genPct{font-size:3rem;font-weight:800;letter-spacing:-.04em;line-height:1}
+  .genLabel{font-size:.875rem;font-weight:600;opacity:.95}
+  .genSub{font-size:.6875rem;opacity:.65}
+  .genRetry{margin-top:8px;border:0;background:#fff;color:#111;border-radius:999px;padding:9px 18px;font-size:.875rem;font-weight:700;cursor:pointer}
+  .genCard video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#000}
+  .genFoot{position:absolute;left:0;right:0;bottom:0;padding:12px;display:flex;z-index:2;background:linear-gradient(180deg,transparent,rgba(0,0,0,.6))}
+  .genFoot a{flex:1;color:#fff;font-size:.8125rem;font-weight:600;text-decoration:none;text-align:center;border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:8px 12px;background:rgba(0,0,0,.25)}
+  .genBar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.25);z-index:3}
+  .genBar i{display:block;height:100%;background:#fff;width:0%}
+  .histItem .bubble{flex:none}
+  .histItem .histTitle{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .histItem small{color:var(--faint);font-size:.6875rem;flex:none}
+  @media(prefers-reduced-motion:reduce){.genCard .blob{animation:none}}
 </style>
 </head>
 <body>
@@ -243,7 +274,7 @@
   </div>
 
   <section class="view" id="viewCreate">
-    <div class="greeting">
+    <div class="greeting" id="greetingBlock">
       <h1>How can I assist you today?</h1>
       <p>Describe it, and BUZZ will make the video.</p>
     </div>
@@ -251,6 +282,11 @@
       <button class="chipBtn" id="aiCreationChip" type="button">✦ AI Creation</button>
       <div class="chips" id="templateChips"></div>
     </div>
+        <div class="threadHead" id="threadHead" style="display:none"><span>Your videos</span><button class="linkBtn" id="clearSessionBtn" type="button">Clear chat</button></div>
+    <div class="chatThread" id="chatThread"></div>
+  </section>
+
+  <section class="view" id="viewGallery" style="display:none" aria-label="Gallery">
     <section class="preview" id="previewSec" style="display:none" aria-label="Preview">
       <div class="playerWrap">
         <video id="player" controls playsinline preload="none"></video>
@@ -259,9 +295,6 @@
       <div class="previewTitle" id="previewTitle">No video yet</div>
       <p class="previewMeta" id="previewMeta">Completed videos appear below and play here.</p>
     </section>
-  </section>
-
-  <section class="view" id="viewGallery" style="display:none" aria-label="Gallery">
     <div class="stories" id="storiesRow" aria-label="Recent videos"></div>
     <h2>Gallery — videos made here</h2>
     <div class="mineBar" id="mineBar"><span>Showing only your videos.</span><button class="btnGhost" id="showAllBtn" type="button">Show all videos</button></div>
@@ -322,10 +355,10 @@
       <button class="iconBtn" id="sheetClose" type="button" aria-label="Close">×</button>
     </div>
     <p class="sheetNote">Video only for now — image generation isn't available on BUZZ yet.</p>
-    <form id="promptForm">
+    <form id="promptForm" autocomplete="off">
       <div>
         <label for="prompt">Describe your video</label>
-        <textarea id="prompt" maxlength="2000" placeholder="Describe the video you want — scene, character, action, setting, mood…" required></textarea>
+        <textarea id="prompt" maxlength="2000" placeholder="Describe the video you want — scene, character, action, setting, mood…" required autocomplete="off"></textarea>
       </div>
       <div class="row">
         <div>
@@ -339,7 +372,7 @@
       </div>
       <div>
         <label for="character">Character description (optional)</label>
-        <input type="text" id="character" maxlength="500" placeholder="e.g. Ada, round face, blue hair, black clothes with yellow accents">
+        <input type="text" id="character" maxlength="500" placeholder="e.g. Ada, round face, blue hair, black clothes with yellow accents" autocomplete="off">
       </div>
       <button class="btn" id="submitBtn" type="submit">✦ Generate video</button>
       <p class="muted" style="margin:0">Generation is not instant. Your prompt joins a queue, Muse AI generates the video (about 10 seconds per clip), and the result appears here and in the gallery.</p>
@@ -362,11 +395,11 @@
     <div class="authDivider"><span>or with email</span></div>
     <div>
       <label for="authEmail">Email</label>
-      <input type="email" id="authEmail" autocomplete="email" placeholder="you@example.com">
+      <input type="email" id="authEmail" autocomplete="email" placeholder="you@example.com" disabled>
     </div>
     <div>
       <label for="authPassword">Password</label>
-      <input type="password" id="authPassword" autocomplete="current-password" placeholder="Password (6+ characters)">
+      <input type="password" id="authPassword" autocomplete="current-password" placeholder="Password (6+ characters)" disabled>
     </div>
     <p class="err" id="authError" role="alert"></p>
     <button class="btn" id="authSubmit" type="button">Sign in</button>
@@ -390,7 +423,7 @@ function setPreview(job, autoplay){
   const player = $('player');
   $('previewTitle').textContent = job.title || 'Generated video';
   $('previewMeta').textContent = 'Prompt: ' + esc(job.prompt||'');
-  if(job.videoUrl){ const ps=$('previewSec'); if(ps) ps.style.display='block'; player.src = job.videoUrl; $('playerEmpty').style.display='none'; if(autoplay) player.play().catch(()=>{}); }
+  if(job.videoUrl){ const ps=$('previewSec'); if(ps) ps.style.display='block'; player.src = job.videoUrl; $('playerEmpty').style.display='none'; if(autoplay && ps && ps.offsetParent!==null) player.play().catch(()=>{}); }
 }
 function renderStories(items){
   const row = $('storiesRow'); row.innerHTML='';
@@ -414,7 +447,7 @@ function renderGallery(items){
     const p=document.createElement('p'); p.textContent=(job.prompt||'') + ' · ' + (job.aspectRatio||'') + ' · ' + (job.language||'');
     const acts=document.createElement('div'); acts.className='actions';
     const play=document.createElement('button'); play.className='btnGhost'; play.type='button'; play.textContent='▶ Play here';
-    play.addEventListener('click',()=>{ setPreview(job, true); if(typeof showView==='function') showView('create'); document.querySelector('.preview').scrollIntoView({behavior:'smooth'}); });
+    play.addEventListener('click',()=>{ if(typeof showView==='function') showView('gallery'); setPreview(job, true); document.querySelector('.preview').scrollIntoView({behavior:'smooth'}); });
     const dl=document.createElement('a'); dl.className='btnGhost'; dl.textContent='⤓ Download'; dl.href=job.videoUrl||'#'; dl.setAttribute('download','');
     acts.append(play,dl); card.append(v,h,p,acts); g.appendChild(card);
   });
@@ -432,7 +465,7 @@ function renderTemplates(){
   const wrap=$('templateChips');
   TEMPLATES.forEach(t=>{
     const b=document.createElement('button'); b.className='btnGhost'; b.type='button'; b.textContent=t.label;
-    b.addEventListener('click',()=>{ $('prompt').value=t.prompt; $('prompt').focus(); });
+    b.addEventListener('click',()=>{ $('prompt').value=t.prompt; if(typeof openSheet==='function') openSheet(); $('prompt').focus(); });
     wrap.appendChild(b);
   });
 }
@@ -442,6 +475,7 @@ async function pollJob(id){
     try{
       const r=await fetch('/api/job?id='+encodeURIComponent(id),{cache:'no-store'});
       const job=await r.json();
+      if(typeof __buzzSessionJobUpdate==='function') __buzzSessionJobUpdate(id, job);
       if(job.status==='completed' && job.videoUrl){
         $('statusText').textContent='✓ Done — your video is ready';
         $('statusDetail').textContent='Ready in the preview — press play. Saved in the gallery.';
@@ -477,6 +511,8 @@ $('promptForm').addEventListener('submit', async (e)=>{
     const data=await r.json();
     if(r.status===401){ openAuth(); throw new Error('Your sign-in expired. Please sign in again, then resubmit.'); }
     if(!r.ok) throw new Error(data.error||'Could not submit your prompt.');
+    if(typeof __buzzSessionAdd==='function') __buzzSessionAdd({id:data.job.id, prompt:$('prompt').value.trim(), aspectRatio:$('aspect').value, language:$('language').value, character:$('character').value.trim()});
+    $('prompt').value=''; const qp=$('quickPrompt'); if(qp) qp.value='';
     $('statusBar').style.display='block';
     pollJob(data.job.id);
   }catch(err){ $('formError').textContent=err.message; }
@@ -486,10 +522,12 @@ $('promptForm').addEventListener('submit', async (e)=>{
    script below, which sets window.__gemmaAuthReady when it loads). */
 let authMode = 'signin';
 function openAuth(){
+  if($('authEmail')) $('authEmail').disabled=false;
+  if($('authPassword')) $('authPassword').disabled=false;
   $('authError').textContent=''; $('authNote').textContent='';
   $('authOverlay').style.display='flex';
 }
-function closeAuth(){ $('authOverlay').style.display='none'; }
+function closeAuth(){ $('authOverlay').style.display='none'; if($('authEmail')) $('authEmail').disabled=true; if($('authPassword')) $('authPassword').disabled=true; }
 function setAuthMode(mode){
   authMode = mode;
   $('tabSignIn').classList.toggle('on', mode==='signin');
@@ -512,6 +550,117 @@ setTimeout(()=>{
     $('forgotBtn').addEventListener('click', dead);
   }
 }, 6000);
+
+/* BUZZ chat session: sent prompts persist across refresh, appear at once
+   in the thread and in the drawer list, and show an estimated-progress
+   portrait card until the video arrives. The % is estimated from elapsed
+   time only — the server reports no real progress. */
+const __buzzSessionKey = 'buzz-chat-session-v1';
+let __buzzSessionTimer = null;
+let __buzzTickerStarted = false;
+function __buzzSessionLoad(){ try{ const v=JSON.parse(localStorage.getItem(__buzzSessionKey)||'[]'); return Array.isArray(v)?v:[]; }catch(e){ return []; } }
+function __buzzSessionSave(list){ try{ localStorage.setItem(__buzzSessionKey, JSON.stringify(list.slice(-20))); }catch(e){} }
+function __buzzSessionAdd(data){
+  const list=__buzzSessionLoad();
+  const en={id:data.id,prompt:data.prompt,aspectRatio:data.aspectRatio||'9:16',language:data.language||'English',character:data.character||'',status:'queued',videoUrl:null,error:null,createdAt:Date.now(),updatedAt:Date.now()};
+  list.push(en); __buzzSessionSave(list);
+  __buzzRenderSession(true); renderDrawerHistory(); __buzzResumeSessionPolling();
+  return en;
+}
+function __buzzSessionJobUpdate(id, job){
+  const list=__buzzSessionLoad(); const en=list.find(function(x){return x.id===id;}); if(!en) return;
+  let changed=false;
+  if(job.status && job.status!==en.status){ en.status=job.status; changed=true; }
+  if(job.videoUrl && job.videoUrl!==en.videoUrl){ en.videoUrl=job.videoUrl; changed=true; }
+  if(job.error && job.error!==en.error){ en.error=job.error; changed=true; }
+  if(changed){ en.updatedAt=Date.now(); __buzzSessionSave(list); __buzzRenderSession(false); renderDrawerHistory(); }
+}
+function __buzzSessionPct(elapsedSec, status){
+  if(status==='queued') return Math.min(28, Math.round(5+elapsedSec*0.5));
+  return Math.min(92, Math.round(100*(1-Math.exp(-elapsedSec/75))));
+}
+function __buzzSessionCard(en){
+  const wrap=document.createElement('div'); wrap.className='msg'; wrap.setAttribute('data-entry-id', en.id);
+  const b=document.createElement('div'); b.className='msgBubble'; b.textContent=en.prompt; wrap.appendChild(b);
+  const card=document.createElement('div'); card.className='genCard';
+  if(en.status==='completed' && en.videoUrl){
+    const v=document.createElement('video'); v.controls=true; v.playsInline=true; v.preload='none'; v.src=en.videoUrl; card.appendChild(v);
+    const foot=document.createElement('div'); foot.className='genFoot';
+    const a=document.createElement('a'); a.href=en.videoUrl; a.setAttribute('download',''); a.textContent='⤓ Download'; foot.appendChild(a); card.appendChild(foot);
+  } else if(en.status==='failed'){
+    card.classList.add('failed');
+    const inner=document.createElement('div'); inner.className='genInner';
+    const lab=document.createElement('div'); lab.className='genLabel'; lab.textContent='Generation failed'; inner.appendChild(lab);
+    const sub=document.createElement('div'); sub.className='genSub'; sub.textContent=en.error||'Please try again.'; inner.appendChild(sub);
+    const rb=document.createElement('button'); rb.type='button'; rb.className='genRetry'; rb.textContent='Try again';
+    rb.addEventListener('click', function(){ __buzzSessionRetry(en.id); });
+    inner.appendChild(rb); card.appendChild(inner);
+  } else {
+    ['b1','b2','b3'].forEach(function(c){ const d=document.createElement('div'); d.className='blob '+c; card.appendChild(d); });
+    const veil=document.createElement('div'); veil.className='veil'; card.appendChild(veil);
+    const inner=document.createElement('div'); inner.className='genInner';
+    const pct=document.createElement('div'); pct.className='genPct'; pct.setAttribute('data-gen-pct',''); pct.setAttribute('data-started', String(en.createdAt)); pct.setAttribute('data-status', en.status); pct.textContent=__buzzSessionPct(Math.max(0,(Date.now()-en.createdAt)/1000), en.status)+'%'; inner.appendChild(pct);
+    const lab=document.createElement('div'); lab.className='genLabel'; lab.textContent=en.status==='generating'?'Generating video…':'Queued…'; inner.appendChild(lab);
+    const sub=document.createElement('div'); sub.className='genSub'; sub.textContent='Progress estimated'; inner.appendChild(sub);
+    card.appendChild(inner);
+    const bar=document.createElement('div'); bar.className='genBar'; const bi=document.createElement('i'); bi.setAttribute('data-gen-bar',''); bar.appendChild(bi); card.appendChild(bar);
+  }
+  wrap.appendChild(card);
+  const meta=document.createElement('div'); meta.className='msgMeta';
+  meta.textContent=new Date(en.createdAt).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) + ' · ' + (en.aspectRatio||'') + ' · ' + (en.language||'');
+  wrap.appendChild(meta);
+  return wrap;
+}
+function __buzzRenderSession(scroll){
+  const thread=$('chatThread'); if(!thread) return;
+  const list=__buzzSessionLoad();
+  const g=$('greetingBlock'); if(g) g.classList.toggle('hide', list.length>0);
+  const th=$('threadHead'); if(th) th.style.display=list.length?'flex':'none';
+  thread.innerHTML='';
+  list.forEach(function(en){ thread.appendChild(__buzzSessionCard(en)); });
+  if(scroll && list.length){ const last=thread.lastElementChild; if(last) last.scrollIntoView({behavior:'smooth', block:'end'}); }
+}
+async function __buzzSessionRetry(entryId){
+  const list=__buzzSessionLoad(); const en=list.find(function(x){return x.id===entryId;}); if(!en) return;
+  try{
+    const headers={'Content-Type':'application/json'};
+    if(typeof window.getGemmaIdToken==='function'){ try{ const t=await window.getGemmaIdToken(); if(t) headers.Authorization='Bearer '+t; }catch(err){} }
+    const r=await fetch('/api/prompts',{method:'POST',headers:headers,body:JSON.stringify({prompt:en.prompt,aspectRatio:en.aspectRatio,language:en.language,character:en.character})});
+    const data=await r.json();
+    if(!r.ok) throw new Error(data.error||'Could not submit your prompt.');
+    const rest=__buzzSessionLoad().filter(function(x){return x.id!==entryId;});
+    __buzzSessionSave(rest);
+    __buzzSessionAdd({id:data.job.id,prompt:en.prompt,aspectRatio:en.aspectRatio,language:en.language,character:en.character});
+  }catch(err){
+    const l2=__buzzSessionLoad(); const e2=l2.find(function(x){return x.id===entryId;});
+    if(e2){ e2.status='failed'; e2.error=err.message; __buzzSessionSave(l2); __buzzRenderSession(false); renderDrawerHistory(); }
+  }
+}
+function __buzzResumeSessionPolling(){
+  if(__buzzSessionTimer) return;
+  const step=async function(){
+    const list=__buzzSessionLoad().filter(function(en){return en.status==='queued'||en.status==='generating';});
+    if(!list.length){ clearInterval(__buzzSessionTimer); __buzzSessionTimer=null; return; }
+    for(const en of list){
+      try{ const r=await fetch('/api/job?id='+encodeURIComponent(en.id),{cache:'no-store'}); const job=await r.json(); __buzzSessionJobUpdate(en.id, job); }catch(e){}
+    }
+  };
+  step();
+  __buzzSessionTimer=setInterval(step, 8000);
+  setTimeout(function(){ if(__buzzSessionTimer){ clearInterval(__buzzSessionTimer); __buzzSessionTimer=null; } }, 10*60*1000);
+}
+function __buzzSessionStartTicker(){
+  if(__buzzTickerStarted) return; __buzzTickerStarted=true;
+  setInterval(function(){
+    document.querySelectorAll('[data-gen-pct]').forEach(function(el){
+      const s=Number(el.getAttribute('data-started')||Date.now());
+      const p=__buzzSessionPct(Math.max(0,(Date.now()-s)/1000), el.getAttribute('data-status')||'generating');
+      el.textContent=p+'%';
+      const card=el.closest('.genCard'); const bar=card?card.querySelector('[data-gen-bar]'):null;
+      if(bar) bar.style.width=p+'%';
+    });
+  }, 1000);
+}
 renderTemplates();
 loadGallery();
 initBuzzShell();
@@ -571,24 +720,49 @@ function renderDrawerHistory(items){
   const wrap = $('drawerHistory');
   if(!wrap) return;
   const q = ($('drawerSearch') ? $('drawerSearch').value : '').trim().toLowerCase();
-  const list = (__buzzLastItems||[]).filter((j)=>{
+  const seen = new Set();
+  const rows = [];
+  (__buzzSessionLoad()||[]).slice().reverse().forEach(function(en){
+    if(seen.has(en.id)) return; seen.add(en.id);
+    rows.push({kind:'session', id:en.id, title:en.prompt, entry:en});
+  });
+  (__buzzLastItems||[]).forEach(function(job){
+    if(seen.has(job.id)) return; seen.add(job.id);
+    rows.push({kind:'gallery', id:job.id, title:job.title || ('Video — ' + (job.prompt||'').slice(0,32)), job:job});
+  });
+  const filtered = rows.filter(function(r){
     if(!q) return true;
-    return ((j.title||'') + ' ' + (j.prompt||'')).toLowerCase().includes(q);
+    return (r.title||'').toLowerCase().includes(q);
   });
   wrap.innerHTML = '';
-  if(!list.length){
+  if(!filtered.length){
     const e = document.createElement('div');
     e.className = 'histEmpty';
     e.textContent = 'No videos yet.';
     wrap.appendChild(e);
     return;
   }
-  list.slice(0,30).forEach((job)=>{
+  filtered.slice(0,30).forEach(function(r){
     const b = document.createElement('button');
     b.className = 'histItem'; b.type = 'button';
-    b.innerHTML = '<span class="bubble"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z"/></svg></span><span></span>';
-    b.querySelector('span:last-child').textContent = job.title || ('Video — ' + (job.prompt||'').slice(0,32));
-    b.addEventListener('click', ()=>{ setPreview(job, true); showView('create'); });
+    b.innerHTML = '<span class="bubble"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z"/></svg></span><span class="histTitle"></span><small></small>';
+    b.querySelector('.histTitle').textContent = r.title;
+    const sm = b.querySelector('small');
+    if(r.kind==='session'){
+      sm.textContent = r.entry.status==='completed' ? 'Ready' : r.entry.status==='failed' ? 'Failed' : (r.entry.status==='generating' ? 'Generating…' : 'Queued…');
+      b.addEventListener('click', function(){
+        showView('create');
+        const cardEl = document.querySelector('[data-entry-id="'+r.id+'"]');
+        if(cardEl) cardEl.scrollIntoView({behavior:'smooth', block:'center'});
+      });
+    } else {
+      sm.textContent = '';
+      b.addEventListener('click', function(){
+        if(typeof showView==='function') showView('gallery');
+        setPreview(r.job, true);
+        document.querySelector('.preview').scrollIntoView({behavior:'smooth'});
+      });
+    }
     wrap.appendChild(b);
   });
 }
@@ -682,6 +856,10 @@ function initBuzzShell(){
   on('rowAbout','click',()=>{ const h=$('howto'); if(h) h.style.display = h.style.display==='none' ? '' : 'none'; });
   const pf = $('promptForm');
   if(pf) pf.addEventListener('submit', ()=>{ closeSheet(); });
+  __buzzRenderSession(false);
+  __buzzResumeSessionPolling();
+  __buzzSessionStartTicker();
+  on('clearSessionBtn','click',()=>{ try{ localStorage.removeItem(__buzzSessionKey); }catch(e){} __buzzRenderSession(false); renderDrawerHistory(); });
   renderDrawerHistory(__buzzLastItems);
 }
 </script>
@@ -819,7 +997,7 @@ $('googleBtn').addEventListener('click', async ()=>{
     try{
       await signInWithPopup(auth, new GoogleAuthProvider());
       authBusy(false);
-      $('authOverlay').style.display='none';
+      closeAuth();
       return;
     }catch(popupErr){
       const code = popupErr && popupErr.code ? String(popupErr.code) : '';
@@ -848,7 +1026,7 @@ $('authSubmit').addEventListener('click', async ()=>{
   try{
     if(signup) await createUserWithEmailAndPassword(auth, email, password);
     else await signInWithEmailAndPassword(auth, email, password);
-    $('authOverlay').style.display='none';
+    closeAuth();
   }catch(err){
     $('authError').textContent = friendlyError(err);
   }finally{
