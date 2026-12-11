@@ -229,6 +229,17 @@
   .histItem .histTitle{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .histItem small{color:var(--faint);font-size:.6875rem;flex:none}
   @media(prefers-reduced-motion:reduce){.genCard .blob{animation:none}}
+  /* ---------- reference image ---------- */
+  .refRow{border:1px dashed #8a8a8a;border-radius:14px;padding:10px 12px}
+  .refRow .refHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .refRow .refTitle{font-size:.875rem;font-weight:600}
+  .refRow .refHint{color:var(--muted);font-size:.75rem;margin:4px 0 0}
+  .refThumbRow{display:none;align-items:center;gap:10px;margin-top:10px}
+  .refThumbRow.on{display:flex}
+  .refThumbRow img{width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid #8a8a8a}
+  .refThumbRow .refName{font-size:.8125rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+  .refRemove{background:none;border:0;color:inherit;text-decoration:underline;font-size:.8125rem;font-weight:600;padding:6px;cursor:pointer}
+  .bubbleThumb{display:block;max-width:100%;border-radius:12px;margin-bottom:8px;border:1px solid #8a8a8a}
 </style>
 </head>
 <body>
@@ -356,6 +367,19 @@
     </div>
     <p class="sheetNote">Video only for now — image generation isn't available on BUZZ yet.</p>
     <form id="promptForm" autocomplete="off">
+      <div class="refRow">
+        <div class="refHead">
+          <span class="refTitle">Reference image (optional)</span>
+          <button class="chipBtn" id="refPickBtn" type="button">Add image</button>
+        </div>
+        <p class="refHint">The video will follow this photo — a person, an outfit, or a scene. One image per prompt, up to 8&nbsp;MB.</p>
+        <div class="refThumbRow" id="refThumbRow">
+          <img id="refThumbImg" alt="">
+          <span class="refName" id="refThumbName"></span>
+          <button class="refRemove" id="refRemoveBtn" type="button">Remove</button>
+        </div>
+        <input type="file" id="refImageInput" accept="image/jpeg,image/png,image/webp" hidden>
+      </div>
       <div>
         <label for="prompt">Describe your video</label>
         <textarea id="prompt" maxlength="2000" placeholder="Describe the video you want — scene, character, action, setting, mood…" required autocomplete="off"></textarea>
@@ -500,6 +524,7 @@ async function pollJob(id){
 $('promptForm').addEventListener('submit', async (e)=>{
   e.preventDefault();
   $('formError').textContent='';
+  if(__buzzRefUploading){ $('formError').textContent='Please wait for the image to finish uploading.'; return; }
   const btn=$('submitBtn'); btn.disabled=true; btn.textContent='Submitting…';
   try{
     const headers={'Content-Type':'application/json'};
@@ -507,12 +532,13 @@ $('promptForm').addEventListener('submit', async (e)=>{
       try{ const t=await window.getGemmaIdToken(); if(t) headers.Authorization='Bearer '+t; }catch(err){ /* submit anonymously */ }
     }
     const r=await fetch('/api/prompts',{method:'POST',headers,
-      body:JSON.stringify({prompt:$('prompt').value.trim(), aspectRatio:$('aspect').value, language:$('language').value, character:$('character').value.trim()})});
+      body:JSON.stringify({prompt:$('prompt').value.trim(), aspectRatio:$('aspect').value, language:$('language').value, character:$('character').value.trim(), referenceImageUrl:__buzzRefImage?__buzzRefImage.url:null})});
     const data=await r.json();
     if(r.status===401){ openAuth(); throw new Error('Your sign-in expired. Please sign in again, then resubmit.'); }
     if(!r.ok) throw new Error(data.error||'Could not submit your prompt.');
-    if(typeof __buzzSessionAdd==='function') __buzzSessionAdd({id:data.job.id, prompt:$('prompt').value.trim(), aspectRatio:$('aspect').value, language:$('language').value, character:$('character').value.trim()});
+    if(typeof __buzzSessionAdd==='function') __buzzSessionAdd({id:data.job.id, prompt:$('prompt').value.trim(), aspectRatio:$('aspect').value, language:$('language').value, character:$('character').value.trim(), referenceImageUrl:__buzzRefImage?__buzzRefImage.url:null});
     $('prompt').value=''; const qp=$('quickPrompt'); if(qp) qp.value='';
+    __buzzRefReset();
     $('statusBar').style.display='block';
     pollJob(data.job.id);
   }catch(err){ $('formError').textContent=err.message; }
@@ -551,6 +577,49 @@ setTimeout(()=>{
   }
 }, 6000);
 
+/* Reference image: one photo per prompt, uploaded to /api/reference-image
+   and stored on the job record as referenceImageUrl. The generation loop
+   passes it to the video tool as the visual reference. */
+let __buzzRefImage = null; // {url, name} once uploaded
+let __buzzRefUploading = false;
+function __buzzRefReset(){
+  __buzzRefImage = null;
+  const row=$('refThumbRow'); if(row) row.classList.remove('on');
+  const img=$('refThumbImg'); if(img) img.removeAttribute('src');
+  const nm=$('refThumbName'); if(nm) nm.textContent='';
+  const inp=$('refImageInput'); if(inp) inp.value='';
+  const btn=$('refPickBtn'); if(btn) btn.textContent='Add image';
+}
+async function __buzzRefUpload(file){
+  if(!file) return;
+  if(file.size > 8*1024*1024){ $('formError').textContent='That image is larger than 8 MB. Please pick a smaller one.'; return; }
+  if(!/^(image\/jpeg|image\/png|image\/webp)$/.test(file.type)){ $('formError').textContent='Please pick a JPEG, PNG or WebP image.'; return; }
+  $('formError').textContent='';
+  __buzzRefUploading = true;
+  const btn=$('refPickBtn'); if(btn){ btn.disabled=true; btn.textContent='Uploading…'; }
+  try{
+    const r=await fetch('/api/reference-image',{method:'POST',headers:{'Content-Type':file.type},body:file});
+    const data=await r.json().catch(function(){return {};});
+    if(!r.ok) throw new Error(data.error||'Could not upload that image.');
+    __buzzRefImage={url:data.url, name:file.name||'reference image'};
+    const img=$('refThumbImg'); if(img) img.src=data.url;
+    const nm=$('refThumbName'); if(nm) nm.textContent=file.name||'reference image';
+    const row=$('refThumbRow'); if(row) row.classList.add('on');
+    if(btn) btn.textContent='Change image';
+  }catch(err){
+    $('formError').textContent=err.message;
+    __buzzRefReset();
+  }finally{
+    __buzzRefUploading=false;
+    if(btn){ btn.disabled=false; if(!__buzzRefImage) btn.textContent='Add image'; }
+  }
+}
+function __buzzRefWire(){
+  const pick=$('refPickBtn'); if(pick) pick.addEventListener('click', function(){ const i=$('refImageInput'); if(i) i.click(); });
+  const inp=$('refImageInput'); if(inp) inp.addEventListener('change', function(){ const f=inp.files && inp.files[0]; if(f) __buzzRefUpload(f); });
+  const rm=$('refRemoveBtn'); if(rm) rm.addEventListener('click', __buzzRefReset);
+}
+
 /* BUZZ chat session: sent prompts persist across refresh, appear at once
    in the thread and in the drawer list, and show an estimated-progress
    portrait card until the video arrives. The % is estimated from elapsed
@@ -562,7 +631,7 @@ function __buzzSessionLoad(){ try{ const v=JSON.parse(localStorage.getItem(__buz
 function __buzzSessionSave(list){ try{ localStorage.setItem(__buzzSessionKey, JSON.stringify(list.slice(-20))); }catch(e){} }
 function __buzzSessionAdd(data){
   const list=__buzzSessionLoad();
-  const en={id:data.id,prompt:data.prompt,aspectRatio:data.aspectRatio||'9:16',language:data.language||'English',character:data.character||'',status:'queued',videoUrl:null,error:null,createdAt:Date.now(),updatedAt:Date.now()};
+  const en={id:data.id,prompt:data.prompt,aspectRatio:data.aspectRatio||'9:16',language:data.language||'English',character:data.character||'',referenceImageUrl:data.referenceImageUrl||null,status:'queued',videoUrl:null,error:null,createdAt:Date.now(),updatedAt:Date.now()};
   list.push(en); __buzzSessionSave(list);
   __buzzRenderSession(true); renderDrawerHistory(); __buzzResumeSessionPolling();
   return en;
@@ -572,6 +641,7 @@ function __buzzSessionJobUpdate(id, job){
   let changed=false;
   if(job.status && job.status!==en.status){ en.status=job.status; changed=true; }
   if(job.videoUrl && job.videoUrl!==en.videoUrl){ en.videoUrl=job.videoUrl; changed=true; }
+  if(job.referenceImageUrl && job.referenceImageUrl!==en.referenceImageUrl){ en.referenceImageUrl=job.referenceImageUrl; changed=true; }
   if(job.error && job.error!==en.error){ en.error=job.error; changed=true; }
   if(changed){ en.updatedAt=Date.now(); __buzzSessionSave(list); __buzzRenderSession(false); renderDrawerHistory(); }
 }
@@ -581,7 +651,9 @@ function __buzzSessionPct(elapsedSec, status){
 }
 function __buzzSessionCard(en){
   const wrap=document.createElement('div'); wrap.className='msg'; wrap.setAttribute('data-entry-id', en.id);
-  const b=document.createElement('div'); b.className='msgBubble'; b.textContent=en.prompt; wrap.appendChild(b);
+  const b=document.createElement('div'); b.className='msgBubble';
+  if(en.referenceImageUrl){ const t=document.createElement('img'); t.className='bubbleThumb'; t.loading='lazy'; t.alt=''; t.src=en.referenceImageUrl; b.appendChild(t); }
+  const bt=document.createElement('div'); bt.textContent=en.prompt; b.appendChild(bt); wrap.appendChild(b);
   const card=document.createElement('div'); card.className='genCard';
   if(en.status==='completed' && en.videoUrl){
     const v=document.createElement('video'); v.controls=true; v.playsInline=true; v.preload='none'; v.src=en.videoUrl; card.appendChild(v);
@@ -625,12 +697,12 @@ async function __buzzSessionRetry(entryId){
   try{
     const headers={'Content-Type':'application/json'};
     if(typeof window.getGemmaIdToken==='function'){ try{ const t=await window.getGemmaIdToken(); if(t) headers.Authorization='Bearer '+t; }catch(err){} }
-    const r=await fetch('/api/prompts',{method:'POST',headers:headers,body:JSON.stringify({prompt:en.prompt,aspectRatio:en.aspectRatio,language:en.language,character:en.character})});
+    const r=await fetch('/api/prompts',{method:'POST',headers:headers,body:JSON.stringify({prompt:en.prompt,aspectRatio:en.aspectRatio,language:en.language,character:en.character,referenceImageUrl:en.referenceImageUrl||null})});
     const data=await r.json();
     if(!r.ok) throw new Error(data.error||'Could not submit your prompt.');
     const rest=__buzzSessionLoad().filter(function(x){return x.id!==entryId;});
     __buzzSessionSave(rest);
-    __buzzSessionAdd({id:data.job.id,prompt:en.prompt,aspectRatio:en.aspectRatio,language:en.language,character:en.character});
+    __buzzSessionAdd({id:data.job.id,prompt:en.prompt,aspectRatio:en.aspectRatio,language:en.language,character:en.character,referenceImageUrl:en.referenceImageUrl||null});
   }catch(err){
     const l2=__buzzSessionLoad(); const e2=l2.find(function(x){return x.id===entryId;});
     if(e2){ e2.status='failed'; e2.error=err.message; __buzzSessionSave(l2); __buzzRenderSession(false); renderDrawerHistory(); }
@@ -859,6 +931,7 @@ function initBuzzShell(){
   __buzzRenderSession(false);
   __buzzResumeSessionPolling();
   __buzzSessionStartTicker();
+  __buzzRefWire();
   on('clearSessionBtn','click',()=>{ try{ localStorage.removeItem(__buzzSessionKey); }catch(e){} __buzzRenderSession(false); renderDrawerHistory(); });
   renderDrawerHistory(__buzzLastItems);
 }
