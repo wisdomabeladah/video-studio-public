@@ -298,8 +298,7 @@
       <span class="accountInfo" id="accountInfo" style="display:none">
         <span class="avatar" id="accountAvatar">?</span>
         <span class="accountEmail" id="accountEmail"></span>
-        <button class="btnGhost" id="myVideosBtn" type="button">My videos</button>
-        <button class="btnGhost" id="signOutBtn" type="button">Sign out</button>
+          <button class="btnGhost" id="signOutBtn" type="button">Sign out</button>
       </span>
     </div>
   </div>
@@ -731,8 +730,38 @@ const __buzzLegacySessionKey = 'buzz-chat-session-v1';
 const __buzzCurrentKey = 'buzz-current-session-v1';
 let __buzzSessionTimer = null;
 let __buzzTickerStarted = false;
+function __buzzCurrentAccount(){
+  const a = (typeof window!=='undefined' && window.__buzzAccount) || null;
+  if(a && (a.uid || a.email)) return {uid:a.uid||null, email:a.email||''};
+  return null;
+}
+/* Sessions created before account tagging, and sessions made while signed
+   out, carry no account and stay visible on this device. A session tagged
+   to an account is visible only while that account is signed in. */
+function __buzzSessionVisible(s){
+  if(!s || !s.account) return true;
+  const acc=__buzzCurrentAccount();
+  if(!acc) return false;
+  if(s.account.uid && acc.uid) return s.account.uid===acc.uid;
+  if(s.account.email && acc.email) return s.account.email===acc.email;
+  return false;
+}
+function __buzzStampSessionAccount(s){
+  if(!s || s.account) return;
+  const acc=__buzzCurrentAccount();
+  if(acc) s.account=acc;
+}
+function __buzzReconcileCurrentSession(){
+  const list=__buzzSessionsLoad();
+  const cur=list.find(function(x){return x.id===__buzzCurrentId();});
+  if(cur && __buzzSessionVisible(cur)) return;
+  const visible=list.filter(__buzzSessionVisible).sort(function(a,b){ return b.updatedAt-a.updatedAt; });
+  if(visible.length){ __buzzSetCurrent(visible[0].id); }
+  else{ try{ localStorage.removeItem(__buzzCurrentKey); }catch(e){} }
+  __buzzRenderSession(false); renderDrawerHistory();
+}
 function __buzzNewSessionObj(){
-  return {id:'s-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7), customTitle:null, pinned:false, createdAt:Date.now(), updatedAt:Date.now(), entries:[]};
+  return {id:'s-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7), customTitle:null, pinned:false, account:__buzzCurrentAccount(), createdAt:Date.now(), updatedAt:Date.now(), entries:[]};
 }
 function __buzzSessionsSave(list){
   try{
@@ -790,6 +819,7 @@ function __buzzSessionAdd(data){
   const list=__buzzSessionsLoad();
   let s=list.find(function(x){return x.id===__buzzCurrentId();});
   if(!s){ s=__buzzNewSessionObj(); list.push(s); __buzzSetCurrent(s.id); }
+  __buzzStampSessionAccount(s);
   if(data.clientRef){ s.entries=s.entries.filter(function(en){return en.clientRef!==data.clientRef;}); }
   const en={id:data.id,prompt:data.prompt,aspectRatio:data.aspectRatio||'9:16',language:data.language||'English',character:data.character||'',referenceImageUrls:__buzzRefUrls(data),referenceImageUrl:data.referenceImageUrl||(__buzzRefUrls(data)[0]||null),clientRef:data.clientRef||null,status:'queued',videoUrl:null,error:null,createdAt:Date.now(),updatedAt:Date.now()};
   s.entries.push(en);
@@ -966,6 +996,7 @@ function __buzzSessionAddFailed(data){
   const list=__buzzSessionsLoad();
   let s=list.find(function(x){return x.id===__buzzCurrentId();});
   if(!s){ s=__buzzNewSessionObj(); list.push(s); __buzzSetCurrent(s.id); }
+  __buzzStampSessionAccount(s);
   const ex=data.clientRef?s.entries.find(function(en){return en.clientRef===data.clientRef;}):null;
   if(ex){ ex.status='failed'; ex.error=data.error||'Could not submit your prompt.'; ex.updatedAt=Date.now(); s.updatedAt=Date.now(); }
   else{
@@ -1131,7 +1162,7 @@ function renderDrawerHistory(items){
   const q = ($('drawerSearch') ? $('drawerSearch').value : '').trim().toLowerCase();
   const seen = new Set();
   const rows = [];
-  const sessions = __buzzSessionsLoad().slice().sort(function(a,b){
+  const sessions = __buzzSessionsLoad().filter(__buzzSessionVisible).slice().sort(function(a,b){
     if(!!b.pinned !== !!a.pinned) return (b.pinned?1:0)-(a.pinned?1:0);
     return b.updatedAt - a.updatedAt;
   });
@@ -1139,11 +1170,6 @@ function renderDrawerHistory(items){
     if(seen.has(s.id)) return;
     seen.add(s.id);
     rows.push({kind:'session', id:s.id, title:__buzzSessionTitle(s), session:s});
-  });
-  (__buzzLastItems||[]).forEach(function(job){
-    if(seen.has(job.id)) return;
-    seen.add(job.id);
-    rows.push({kind:'gallery', id:job.id, title:job.title||('Video — '+(job.prompt||'').slice(0,32)), job:job});
   });
   const filtered = rows.filter(function(r){
     if(!q) return true;
@@ -1153,7 +1179,7 @@ function renderDrawerHistory(items){
   if(!filtered.length){
     const e = document.createElement('div');
     e.className = 'histEmpty';
-    e.textContent = 'No videos yet.';
+    e.textContent = 'No chat sessions yet.';
     wrap.appendChild(e);
     return;
   }
@@ -1186,16 +1212,6 @@ function renderDrawerHistory(items){
       wrap.appendChild(row);
       return;
     }
-    const b = document.createElement('button');
-    b.className = 'histItem'; b.type = 'button';
-    b.innerHTML = '<span class="bubble"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z"/></svg></span><span class="histTitle"></span>';
-    b.querySelector('.histTitle').textContent = r.title;
-    b.addEventListener('click', function(){
-      if(typeof showView==='function') showView('gallery');
-      setPreview(r.job, true);
-      document.querySelector('.preview').scrollIntoView({behavior:'smooth'});
-    });
-    wrap.appendChild(b);
   });
 }
 
@@ -1248,7 +1264,7 @@ function initBuzzShell(){
       const nav = b.getAttribute('data-nav');
       if(nav==='new'){ __buzzNewSession(); showView('create'); setTimeout(()=>{ const q=$('quickPrompt'); if(q) q.focus(); },60); }
       if(nav==='library'){ showView('gallery'); }
-      if(nav==='mine'){ showView('gallery'); const m=$('myVideosBtn'); if(m) m.click(); }
+      if(nav==='mine'){ showView('gallery'); if(typeof window.showGemmaMine==='function') window.showGemmaMine(); }
       if(nav==='settings'){ __buzzFillProfile(); showView('profile'); }
     });
   });
@@ -1284,7 +1300,7 @@ function initBuzzShell(){
   });
   on('profileDoneBtn','click',()=>showView('create'));
   on('profileSignInBtn','click',openAuth);
-  on('rowMine','click',()=>{ showView('gallery'); const m=$('myVideosBtn'); if(m) m.click(); });
+  on('rowMine','click',()=>{ showView('gallery'); if(typeof window.showGemmaMine==='function') window.showGemmaMine(); });
   on('rowSignOut','click',()=>{ const s=$('signOutBtn'); if(s) s.click(); });
   on('rowAbout','click',()=>{ const h=$('howto'); if(h) h.style.display = h.style.display==='none' ? '' : 'none'; });
   const pf = $('promptForm');
@@ -1345,6 +1361,7 @@ window.getGemmaIdToken = async () => {
 };
 
 function showAccount(user){
+  window.__buzzAccount = user ? {uid: user.uid || null, email: user.email || ''} : null;
   if(user){
     $('signInBtn').style.display='none';
     $('accountInfo').style.display='flex';
@@ -1394,6 +1411,8 @@ function checkRedirectReturn(){
 
 onAuthStateChanged(auth, (user)=>{
   showAccount(user);
+  if(typeof __buzzReconcileCurrentSession==='function') __buzzReconcileCurrentSession();
+  if(typeof renderDrawerHistory==='function') renderDrawerHistory();
   if(!user){ showAllVideos(); }
   // Wait until the redirect result (if any) has settled before judging
   // whether a returning redirect kept its session.
@@ -1419,7 +1438,7 @@ function showAllVideos(){
   $('galleryEmpty').textContent = 'No completed videos yet. Be the first to generate one.';
   loadGallery();
 }
-$('myVideosBtn').addEventListener('click', showMine);
+window.showGemmaMine = showMine;
 $('showAllBtn').addEventListener('click', showAllVideos);
 $('signOutBtn').addEventListener('click', async ()=>{ try{ await signOut(auth); }catch(e){} });
 
