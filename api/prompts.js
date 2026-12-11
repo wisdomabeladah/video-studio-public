@@ -23,26 +23,33 @@ export default async function handler(req, res) {
     const aspectRatio = body.aspectRatio === '16:9' ? '16:9' : '9:16';
     const language = String(body.language || 'English').slice(0, 60) || 'English';
     const character = String(body.character || '').slice(0, 500);
-    // Optional reference image: only a URL in this store's own refs/ folder
-    // is trusted (uploaded through POST /api/reference-image just before).
+    // Optional reference images: only URLs in this store's own refs/ folder
+    // are trusted (uploaded through POST /api/reference-image just before).
     // Anything else is ignored, never stored, so a job can never make the
-    // generation loop fetch an arbitrary third-party URL.
-    let referenceImageUrl = null;
-    if (typeof body.referenceImageUrl === 'string') {
+    // generation loop fetch an arbitrary third-party URL. At most 4 images.
+    const rawRefs = Array.isArray(body.referenceImageUrls)
+      ? body.referenceImageUrls
+      : typeof body.referenceImageUrl === 'string'
+        ? [body.referenceImageUrl]
+        : [];
+    const referenceImageUrls = [];
+    for (const v of rawRefs.slice(0, 4)) {
+      if (typeof v !== 'string') continue;
       try {
-        const refUrl = new URL(body.referenceImageUrl.trim());
+        const refUrl = new URL(v.trim());
         if (
           refUrl.protocol === 'https:' &&
           refUrl.hostname.endsWith('.public.blob.vercel-storage.com') &&
           refUrl.pathname.startsWith('/refs/') &&
           /^[A-Za-z0-9][A-Za-z0-9._-]*\.(jpg|jpeg|png|webp)$/.test(refUrl.pathname.slice(6))
         ) {
-          referenceImageUrl = refUrl.origin + refUrl.pathname;
+          referenceImageUrls.push(refUrl.origin + refUrl.pathname);
         }
       } catch {
         // Ignore an unparsable value; the prompt still goes through imageless.
       }
     }
+    const referenceImageUrl = referenceImageUrls.length ? referenceImageUrls[0] : null;
     if (prompt.length < 3) return send(res, 400, { error: 'Please enter a video prompt.' });
     if (prompt.length > 2000) return send(res, 400, { error: 'Prompt is too long (max 2000 characters).' });
 
@@ -75,6 +82,7 @@ export default async function handler(req, res) {
       aspectRatio,
       language,
       character,
+      referenceImageUrls,
       referenceImageUrl,
       status: 'queued',
       videoUrl: null,
