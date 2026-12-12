@@ -43,7 +43,8 @@
   /* ---------- header ---------- */
   .appHeader{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;align-items:center;gap:8px;height:56px;padding:0 10px;
     background:var(--bg);border-bottom:1px solid var(--line)}
-  .headerTitle{flex:1;text-align:center;font-size:1.0625rem;font-weight:600;letter-spacing:-.01em}
+  .headerTitle{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:1.0625rem;font-weight:600;letter-spacing:-.01em}
+  .headerTitle img{height:28px;width:auto;border-radius:7px;display:block;flex:none}
   .iconBtn{width:40px;height:40px;min-width:40px;border:0;background:none;color:var(--text);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer}
   .iconBtn:active{background:var(--surface)}
   .iconBtn svg{width:24px;height:24px}
@@ -277,7 +278,7 @@
 <body>
 <header class="appHeader">
   <button class="iconBtn" id="drawerBtn" type="button" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button>
-  <div class="headerTitle" id="headerTitle">New Video</div>
+  <div class="headerTitle" id="headerTitle"><img src="/logo.png" alt="BUZZ"><span id="headerTitleText">New Video</span></div>
   <button class="iconBtn" id="headerAccountBtn" type="button" aria-label="Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg></button>
 </header>
 
@@ -1145,7 +1146,7 @@ function __buzzApplyTextSize(v){
 }
 function showView(name){
   const create = $('viewCreate'), gallery = $('viewGallery'), profile = $('viewProfile'), main = $('mainView'), composer = $('composer');
-  const title = $('headerTitle');
+  const title = $('headerTitleText') || $('headerTitle');
   if(create) create.style.display = name==='create' ? '' : 'none';
   if(gallery) gallery.style.display = name==='gallery' ? '' : 'none';
   if(profile) profile.style.display = name==='profile' ? '' : 'none';
