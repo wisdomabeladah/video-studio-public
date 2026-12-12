@@ -91,6 +91,29 @@ export default async function handler(req, res) {
     if (prompt.length < 3) return send(res, 400, { error: 'Please enter a video prompt.' });
     if (prompt.length > 2000) return send(res, 400, { error: 'Prompt is too long (max 2000 characters).' });
 
+    // Extend mode: source clip becomes segment 1; it must be completed.
+    let extendsJobId = null;
+    let extendsVideoUrl = null;
+    if (typeof body.extendsJobId === 'string' && body.extendsJobId.trim()) {
+      extendsJobId = body.extendsJobId.trim();
+      if (!/^job-[A-Za-z0-9-]+$/.test(extendsJobId)) {
+        return send(res, 400, { error: 'That video cannot be extended.' });
+      }
+      const srcGroup = await loadGroup(extendsJobId);
+      if (!srcGroup || !srcGroup.files['completed.json']) {
+        return send(res, 400, { error: 'That video is not finished yet, so it cannot be extended.' });
+      }
+      try {
+        const srcDone = await fetchRecord(srcGroup.files['completed.json']);
+        extendsVideoUrl = typeof srcDone.videoUrl === 'string' ? srcDone.videoUrl : null;
+      } catch {
+        return send(res, 400, { error: 'That video cannot be extended.' });
+      }
+      if (!extendsVideoUrl || !extendsVideoUrl.startsWith('https://')) {
+        return send(res, 400, { error: 'That video cannot be extended.' });
+      }
+    }
+
     // Optional Firebase sign-in: a token, when sent, must verify before any
     // identity is stored. Absent token = anonymous job, exactly as before.
     // Present-but-invalid token = 401, and no job is created.
@@ -138,6 +161,7 @@ export default async function handler(req, res) {
       referenceImageUrl,
       durationSeconds,
       segmentCount: durationSeconds / 10,
+      ...(extendsJobId ? { extendsJobId, extendsVideoUrl } : {}),
       status: 'queued',
       videoUrl: null,
       error: null,

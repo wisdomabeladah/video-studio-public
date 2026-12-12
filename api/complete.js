@@ -66,6 +66,9 @@ export default async function handler(req, res) {
       typeof body.continuityUrl === 'string' && body.continuityUrl.startsWith('https://')
         ? body.continuityUrl.slice(0, 500)
         : null;
+    const cuts = Array.isArray(body.cuts)
+      ? [...new Set(body.cuts.map((c) => Math.round(Number(c))).filter((c) => Number.isFinite(c) && c >= 2 && c <= 6))].slice(0, 5)
+      : [];
     const completed = {
       ...submitted,
       status: 'completed',
@@ -75,6 +78,8 @@ export default async function handler(req, res) {
       ...(segmentsDone !== null ? { segments: segmentsDone } : {}),
       ...(contactSheetUrl ? { contactSheetUrl } : {}),
       ...(continuityUrl ? { continuityUrl } : {}),
+      ...(cuts.length ? { cuts } : {}),
+      ...(body.reencoded === true ? { reencoded: true } : {}),
       studioTakeId: body.studioTakeId != null ? Number(body.studioTakeId) : null,
       error: null,
       completedAt: new Date().toISOString(),

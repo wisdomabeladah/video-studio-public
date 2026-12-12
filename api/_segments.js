@@ -89,6 +89,46 @@ export async function segmentMeta(req, res) {
       videoUrl: null,
       recordedAt: new Date().toISOString(),
     };
+    // Continuity-layer extras (see Cloudflare handleSegmentMeta):
+    // sheet URL, motion profile, keyframe plan, continuity state,
+    // candidate scores, chosen candidate, drift reset, keyframe URLs.
+    const httpsUrl = (v) => (typeof v === 'string' && v.startsWith('https://') ? v.slice(0, 500) : null);
+    const cappedJson = (v, max) => {
+      if (v === undefined || v === null) return null;
+      try { const s = JSON.stringify(v); return s.length <= max ? v : null; } catch { return null; }
+    };
+    const sheetUrl = httpsUrl(body.sheetUrl);
+    if (sheetUrl) record.sheetUrl = sheetUrl;
+    const motionProfile = cappedJson(body.motionProfile, 4096);
+    if (motionProfile) record.motionProfile = motionProfile;
+    const plan = Array.isArray(body.plan) ? body.plan.slice(0, 4) : null;
+    const cappedPlan = plan ? cappedJson(plan, 4096) : null;
+    if (cappedPlan) record.plan = cappedPlan;
+    const state = cappedJson(body.state, 2048);
+    if (state) record.state = state;
+    if (Array.isArray(body.candidates)) {
+      const cands = body.candidates.slice(0, 4).map((c) => {
+        if (!c || typeof c !== 'object') return null;
+        return {
+          index: Number.isFinite(Number(c.index)) ? Math.round(Number(c.index)) : null,
+          seamSsim: Number.isFinite(Number(c.seamSsim)) ? Number(c.seamSsim) : null,
+          colorDistance: Number.isFinite(Number(c.colorDistance)) ? Number(c.colorDistance) : null,
+          progression: String(c.progression || '').slice(0, 200),
+          identity: String(c.identity || '').slice(0, 200),
+          judge: String(c.judge || '').slice(0, 300),
+          total: Number.isFinite(Number(c.total)) ? Number(c.total) : null,
+        };
+      }).filter(Boolean);
+      if (cands.length) record.candidates = cands;
+    }
+    if (Number.isFinite(Number(body.chosenCandidate))) {
+      record.chosenCandidate = Math.round(Number(body.chosenCandidate));
+    }
+    if (body.driftReset === true) record.driftReset = true;
+    if (Array.isArray(body.keyframeUrls)) {
+      const kfs = body.keyframeUrls.map(httpsUrl).filter(Boolean).slice(0, 4);
+      if (kfs.length) record.keyframeUrls = kfs;
+    }
     const segBlob = blobs.find((b) => b.pathname === 'segments/' + id + '-seg' + index + '.mp4');
     if (segBlob) record.videoUrl = segBlob.url;
     await putImmutable('segments/' + id + '/seg-' + index + '.json', record);
