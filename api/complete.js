@@ -46,10 +46,15 @@ export default async function handler(req, res) {
       return send(res, 409, { error: 'Claim does not match the live claim.' });
     }
     const submitted = await fetchRecord(group.files['submitted.json']);
+    const thumbnailUrl =
+      typeof body.thumbnailUrl === 'string' && body.thumbnailUrl.startsWith('https://')
+        ? body.thumbnailUrl.slice(0, 500)
+        : null;
     const completed = {
       ...submitted,
       status: 'completed',
       videoUrl,
+      thumbnailUrl,
       studioTakeId: body.studioTakeId != null ? Number(body.studioTakeId) : null,
       error: null,
       completedAt: new Date().toISOString(),

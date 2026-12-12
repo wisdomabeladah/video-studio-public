@@ -25,8 +25,11 @@
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
-  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--text);background:var(--bg);min-height:100dvh;font-size:16px;
+  html{height:100%}
+  html.drawer-open,html.sheet-open{overflow:hidden}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--text);background:var(--bg);min-height:100dvh;font-size:16px;padding-top:56px;
     -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  body.drawer-open,body.sheet-open{overflow:hidden}
   body.ts-s{font-size:15px}
   body.ts-l{font-size:17px}
   ::selection{background:rgba(249,115,22,.35)}
@@ -38,16 +41,16 @@
   .err{color:#dc2626;font-size:.8125rem}
   body.dark .err{color:#f87171}
   /* ---------- header ---------- */
-  .appHeader{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;height:56px;padding:0 10px;
+  .appHeader{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;align-items:center;gap:8px;height:56px;padding:0 10px;
     background:var(--bg);border-bottom:1px solid var(--line)}
   .headerTitle{flex:1;text-align:center;font-size:1.0625rem;font-weight:600;letter-spacing:-.01em}
   .iconBtn{width:40px;height:40px;min-width:40px;border:0;background:none;color:var(--text);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer}
   .iconBtn:active{background:var(--surface)}
   .iconBtn svg{width:24px;height:24px}
   /* ---------- drawer ---------- */
-  .drawerBackdrop{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.32);opacity:0;pointer-events:none;transition:opacity .22s ease}
+  .drawerBackdrop{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.32);opacity:0;pointer-events:none;transition:opacity .22s ease;overscroll-behavior:contain;touch-action:none}
   .drawerBackdrop.open{opacity:1;pointer-events:auto}
-  .drawer{position:fixed;top:0;left:0;bottom:0;z-index:51;width:min(84vw,340px);background:var(--bg);display:flex;flex-direction:column;
+  .drawer{position:fixed;top:0;left:0;bottom:0;z-index:51;width:min(84vw,340px);height:100dvh;max-height:100dvh;background:var(--bg);display:flex;flex-direction:column;overscroll-behavior:contain;
     transform:translateX(-102%);transition:transform .26s ease;box-shadow:var(--shadow-lg);padding:10px 12px calc(14px + env(safe-area-inset-bottom))}
   .drawer.open{transform:translateX(0)}
   .drawerSearchRow{display:flex;align-items:center;gap:4px}
@@ -62,7 +65,7 @@
   .drawerItem:active{background:var(--surface)}
   .drawerItem svg{width:22px;height:22px;flex:none}
   .drawerHistLabel{font-size:.8125rem;font-weight:600;color:var(--muted);padding:8px 6px 4px;border-top:1px solid var(--line)}
-  .drawerHistory{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+  .drawerHistory{flex:1;overflow-y:auto;display:flex;flex-direction:column;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
   .histItem{display:flex;align-items:center;gap:11px;width:100%;border:0;background:none;color:var(--text);font-size:.9375rem;text-align:left;padding:9px 6px;cursor:pointer;border-radius:10px}
   .histItem:active{background:var(--surface)}
   .histItem .bubble{width:34px;height:34px;min-width:34px;border-radius:50%;background:#e3f0ff;color:#2563eb;display:flex;align-items:center;justify-content:center}
@@ -154,9 +157,9 @@
   .quickRefNote{display:none;margin:6px 2px 0;font-size:.75rem;color:var(--muted)}
   .quickRefNote.on{display:block}
   /* ---------- bottom sheet ---------- */
-  .sheetBackdrop{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .22s ease}
+  .sheetBackdrop{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .22s ease;overscroll-behavior:contain;touch-action:none}
   .sheetBackdrop.open{opacity:1;pointer-events:auto}
-  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:56;background:var(--bg);border-radius:24px 24px 0 0;box-shadow:0 -18px 48px rgba(0,0,0,.22);
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:56;background:var(--bg);border-radius:24px 24px 0 0;box-shadow:0 -18px 48px rgba(0,0,0,.22);overscroll-behavior:contain;
     transform:translateY(105%);transition:transform .28s ease;padding:12px 16px calc(18px + env(safe-area-inset-bottom));max-height:88dvh;overflow-y:auto}
   .sheet.open{transform:translateY(0)}
   .sheetInner{max-width:720px;margin:0 auto}
@@ -230,6 +233,8 @@
   .genSub{font-size:.6875rem;opacity:.65}
   .genRetry{margin-top:8px;border:0;background:#fff;color:#111;border-radius:999px;padding:9px 18px;font-size:.875rem;font-weight:700;cursor:pointer}
   .genCard video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#000}
+  .genActions{display:flex;gap:8px;margin-top:8px}
+  .genActions a{flex:1;text-align:center}
   .genFoot{position:absolute;left:0;right:0;bottom:0;padding:12px;display:flex;z-index:2;background:linear-gradient(180deg,transparent,rgba(0,0,0,.6))}
   .genFoot a{flex:1;color:#fff;font-size:.8125rem;font-weight:600;text-decoration:none;text-align:center;border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:8px 12px;background:rgba(0,0,0,.25)}
   .genBar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.25);z-index:3}
@@ -470,11 +475,31 @@ const TEMPLATES = [
 let pollTimer = null;
 
 function esc(s){return String(s==null?'':s);}
+/* Public links always show buzz.name.ng, never the workers.dev origin
+   that serves the same Worker. Only absolute gemma-ink workers.dev
+   URLs are rewritten; Vercel Blob and relative URLs are left alone. */
+function __buzzPublicUrl(u){
+  if(typeof u!=='string'||!u) return u;
+  try{ return u.replace(/^https:\/\/gemma-ink\.gemmaink\.workers\.dev\//, 'https://buzz.name.ng/'); }catch(e){ return u; }
+}
+/* Poster: the job's thumbnail when the record carries one, otherwise a
+   /thumbs/<jobId>.jpg frame derived from the video URL. The thumbnail is
+   a small JPEG extracted from the finished video, so the card shows a
+   real frame without downloading any video bytes (preload stays none). */
+function __buzzPosterUrl(job){
+  if(!job) return null;
+  if(job.thumbnailUrl) return __buzzPublicUrl(job.thumbnailUrl);
+  const v=__buzzPublicUrl(job.videoUrl||'');
+  if(typeof v!=='string') return null;
+  const m=/\/videos\/([A-Za-z0-9][A-Za-z0-9._-]*)\.mp4(?:[?#].*)?$/.exec(v);
+  if(!m) return null;
+  try{ const o=new URL(v); return o.origin+'/thumbs/'+m[1]+'.jpg'; }catch(e){ return null; }
+}
 function setPreview(job, autoplay){
   const player = $('player');
   $('previewTitle').textContent = job.title || 'Generated video';
   $('previewMeta').textContent = 'Prompt: ' + esc(job.prompt||'');
-  if(job.videoUrl){ const ps=$('previewSec'); if(ps) ps.style.display='block'; player.src = job.videoUrl; $('playerEmpty').style.display='none'; if(autoplay && ps && ps.offsetParent!==null) player.play().catch(()=>{}); }
+  if(job.videoUrl){ const ps=$('previewSec'); if(ps) ps.style.display='block'; player.src = __buzzPublicUrl(job.videoUrl); const po=__buzzPosterUrl(job); if(po) player.poster=po; $('playerEmpty').style.display='none'; if(autoplay && ps && ps.offsetParent!==null) player.play().catch(()=>{}); }
 }
 function renderStories(items){
   const row = $('storiesRow'); row.innerHTML='';
@@ -493,13 +518,13 @@ function renderGallery(items){
   $('galleryEmpty').style.display = items.length ? 'none':'block';
   items.forEach((job)=>{
     const card=document.createElement('article'); card.className='glass card';
-    const v=document.createElement('video'); v.controls=true; v.playsInline=true; v.preload='none'; if(job.videoUrl) v.src=job.videoUrl;
+    const v=document.createElement('video'); v.controls=true; v.playsInline=true; v.preload='none'; if(job.videoUrl) v.src=__buzzPublicUrl(job.videoUrl); const po=__buzzPosterUrl(job); if(po) v.poster=po;
     const h=document.createElement('h3'); h.textContent=job.title||'Generated video';
     const p=document.createElement('p'); p.textContent=(job.prompt||'') + ' · ' + (job.aspectRatio||'') + ' · ' + (job.language||'');
     const acts=document.createElement('div'); acts.className='actions';
     const play=document.createElement('button'); play.className='btnGhost'; play.type='button'; play.textContent='▶ Play here';
     play.addEventListener('click',()=>{ if(typeof showView==='function') showView('gallery'); setPreview(job, true); document.querySelector('.preview').scrollIntoView({behavior:'smooth'}); });
-    const dl=document.createElement('a'); dl.className='btnGhost'; dl.textContent='⤓ Download'; dl.href=job.videoUrl||'#'; dl.setAttribute('download','');
+    const dl=document.createElement('a'); dl.className='btnGhost'; dl.textContent='⤓ Download'; dl.href=__buzzPublicUrl(job.videoUrl)||'#'; dl.setAttribute('download','');
     acts.append(play,dl); card.append(v,h,p,acts); g.appendChild(card);
   });
 }
@@ -837,6 +862,7 @@ function __buzzSessionJobUpdate(id, job){
     if(!en) return;
     if(job.status && job.status!==en.status){ en.status=job.status; changed=true; }
     if(job.videoUrl && job.videoUrl!==en.videoUrl){ en.videoUrl=job.videoUrl; changed=true; }
+    if(job.thumbnailUrl && job.thumbnailUrl!==en.thumbnailUrl){ en.thumbnailUrl=job.thumbnailUrl; changed=true; }
     if(job.referenceImageUrl && job.referenceImageUrl!==en.referenceImageUrl){ en.referenceImageUrl=job.referenceImageUrl; changed=true; }
     if(Array.isArray(job.referenceImageUrls)){ const u=job.referenceImageUrls.slice(0,__buzzRefMax); if(u.join('|')!==(__buzzRefUrls(en).join('|'))){ en.referenceImageUrls=u; changed=true; } }
     if(job.error && job.error!==en.error){ en.error=job.error; changed=true; }
@@ -856,10 +882,11 @@ function __buzzSessionCard(en){
   if(__thumbs.length){ const tw=document.createElement('div'); tw.className='bubbleThumbs'; __thumbs.forEach(function(u){ const t=document.createElement('img'); t.className='bubbleThumb'; t.loading='lazy'; t.alt=''; t.src=u; tw.appendChild(t); }); b.appendChild(tw); }
   const bt=document.createElement('div'); bt.textContent=en.prompt; b.appendChild(bt); wrap.appendChild(b);
   const card=document.createElement('div'); card.className='genCard';
+  let genActs=null;
   if(en.status==='completed' && en.videoUrl){
-    const v=document.createElement('video'); v.controls=true; v.playsInline=true; v.preload='none'; v.src=en.videoUrl; card.appendChild(v);
-    const foot=document.createElement('div'); foot.className='genFoot';
-    const a=document.createElement('a'); a.href=en.videoUrl; a.setAttribute('download',''); a.textContent='⬇ Download'; foot.appendChild(a); card.appendChild(foot);
+    const v=document.createElement('video'); v.controls=true; v.playsInline=true; v.preload='none'; v.src=__buzzPublicUrl(en.videoUrl); const po=__buzzPosterUrl(en); if(po) v.poster=po; card.appendChild(v);
+    genActs=document.createElement('div'); genActs.className='genActions';
+    const a=document.createElement('a'); a.className='btnGhost'; a.href=__buzzPublicUrl(en.videoUrl); a.setAttribute('download',''); a.textContent='⬇ Download'; genActs.appendChild(a);
   } else if(en.status==='failed'){
     card.classList.add('failed');
     const inner=document.createElement('div'); inner.className='genInner';
@@ -879,6 +906,7 @@ function __buzzSessionCard(en){
     const bar=document.createElement('div'); bar.className='genBar'; const bi=document.createElement('i'); bi.setAttribute('data-gen-bar',''); bar.appendChild(bi); card.appendChild(bar);
   }
   wrap.appendChild(card);
+  if(genActs) wrap.appendChild(genActs);
   const meta=document.createElement('div'); meta.className='msgMeta';
   meta.textContent=new Date(en.createdAt).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})+' • '+(en.aspectRatio||'')+' • '+(en.language||'');
   wrap.appendChild(meta);
@@ -1133,22 +1161,26 @@ function openDrawer(){
   const d = $('drawer'), b = $('drawerBackdrop');
   if(d) d.classList.add('open');
   if(b) b.classList.add('open');
+  document.body.classList.add('drawer-open'); document.documentElement.classList.add('drawer-open');
   renderDrawerHistory();
 }
 function closeDrawer(){
   const d = $('drawer'), b = $('drawerBackdrop');
   if(d) d.classList.remove('open');
   if(b) b.classList.remove('open');
+  document.body.classList.remove('drawer-open'); document.documentElement.classList.remove('drawer-open');
 }
 function openSheet(){
   const s = $('createSheet'), b = $('sheetBackdrop');
   if(s) s.classList.add('open');
   if(b) b.classList.add('open');
+  document.body.classList.add('sheet-open'); document.documentElement.classList.add('sheet-open');
 }
 function closeSheet(){
   const s = $('createSheet'), b = $('sheetBackdrop');
   if(s) s.classList.remove('open');
   if(b) b.classList.remove('open');
+  document.body.classList.remove('sheet-open'); document.documentElement.classList.remove('sheet-open');
 }
 function __buzzSyncPrompt(fromQuick){
   const q = $('quickPrompt'), p = $('prompt');
