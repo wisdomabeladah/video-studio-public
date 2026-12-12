@@ -45,6 +45,12 @@
     background:var(--bg);border-bottom:1px solid var(--line)}
   .headerTitle{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:1.0625rem;font-weight:600;letter-spacing:-.01em}
   .headerTitle img{height:28px;width:auto;border-radius:7px;display:block;flex:none}
+  .durRow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .durBtn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:8px 12px;font-size:.875rem;font-weight:600;cursor:pointer}
+  .durBtn.on{background:var(--text);color:var(--card);border-color:var(--text)}
+  .contSheet{width:100%;border-radius:12px;margin-top:8px;display:block}
+  .contBlock{font-size:.8125rem;color:var(--muted);margin-top:8px;line-height:1.5}
+  .contBlock b{color:var(--text)}
   .iconBtn{width:40px;height:40px;min-width:40px;border:0;background:none;color:var(--text);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer}
   .iconBtn:active{background:var(--surface)}
   .iconBtn svg{width:24px;height:24px}
@@ -428,11 +434,23 @@
         </div>
       </div>
       <div>
+        <label>Duration</label>
+        <div class="durRow" id="durRow" role="group" aria-label="Video duration">
+          <button type="button" class="durBtn on" data-dur="10">10s</button>
+          <button type="button" class="durBtn" data-dur="20">20s</button>
+          <button type="button" class="durBtn" data-dur="30">30s</button>
+          <button type="button" class="durBtn" data-dur="40">40s</button>
+          <button type="button" class="durBtn" data-dur="50">50s</button>
+          <button type="button" class="durBtn" data-dur="60">60s</button>
+        </div>
+        <p class="muted" style="margin:4px 0 0">Longer videos are built in 10-second parts, kept continuous with a continuity pack, and take longer to finish.</p>
+      </div>
+      <div>
         <label for="character">Character description (optional)</label>
         <input type="text" id="character" maxlength="500" placeholder="e.g. Ada, round face, blue hair, black clothes with yellow accents" autocomplete="off">
       </div>
       <button class="btn" id="submitBtn" type="submit">✦ Generate video</button>
-      <p class="muted" style="margin:0">Generation is not instant. Your prompt joins a queue, Muse AI generates the video (about 10 seconds per clip), and the result appears here and in the gallery.</p>
+      <p class="muted" style="margin:0">Generation is not instant. Your prompt joins a queue, Muse AI generates the video in about 10-second parts, and the result appears here and in the gallery.</p>
       <p class="err" id="formError" role="alert"></p>
     </form>
   </div>
@@ -521,7 +539,7 @@ function renderGallery(items){
     const card=document.createElement('article'); card.className='glass card';
     const v=document.createElement('video'); v.controls=true; v.playsInline=true; v.preload='none'; if(job.videoUrl) v.src=__buzzPublicUrl(job.videoUrl); const po=__buzzPosterUrl(job); if(po) v.poster=po;
     const h=document.createElement('h3'); h.textContent=job.title||'Generated video';
-    const p=document.createElement('p'); p.textContent=(job.prompt||'') + ' · ' + (job.aspectRatio||'') + ' · ' + (job.language||'');
+    const p=document.createElement('p'); p.textContent=(job.prompt||'') + ' · ' + (job.aspectRatio||'') + ' · ' + (job.language||'') + ((job.durationSeconds&&job.durationSeconds>10)?' · '+job.durationSeconds+'s':'');
     const acts=document.createElement('div'); acts.className='actions';
     const play=document.createElement('button'); play.className='btnGhost'; play.type='button'; play.textContent='▶ Play here';
     play.addEventListener('click',()=>{ if(typeof showView==='function') showView('gallery'); setPreview(job, true); document.querySelector('.preview').scrollIntoView({behavior:'smooth'}); });
@@ -574,14 +592,25 @@ async function pollJob(id){
   pollTimer=setInterval(tick, 8000);
   setTimeout(()=>{ if(pollTimer) clearInterval(pollTimer); }, 10*60*1000);
 }
+let __buzzDuration=10;
+function __buzzEscapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+(function(){
+  const row=$('durRow'); if(!row) return;
+  row.querySelectorAll('.durBtn').forEach(function(b){
+    b.addEventListener('click', function(){
+      __buzzDuration=Number(b.getAttribute('data-dur'))||10;
+      row.querySelectorAll('.durBtn').forEach(function(x){ x.classList.toggle('on', x===b); });
+    });
+  });
+})();
 $('promptForm').addEventListener('submit', async (e)=>{
   e.preventDefault();
   $('formError').textContent='';
   if(__buzzRefUploading){ $('formError').textContent='Please wait for the image to finish uploading.'; return; }
   const btn=$('submitBtn'); btn.disabled=true; btn.textContent='Submitting…';
-  const fields={prompt:$('prompt').value.trim(),aspectRatio:$('aspect').value,language:$('language').value,character:$('character').value.trim(),referenceImageUrls:__buzzRefImages.filter(function(x){return !x.pending;}).map(function(x){return x.url;}),referenceImageUrl:(function(){ const r=__buzzRefImages.filter(function(x){return !x.pending;}); return r.length?r[0].url:null; })()};
+  const fields={prompt:$('prompt').value.trim(),aspectRatio:$('aspect').value,language:$('language').value,character:$('character').value.trim(),durationSeconds:__buzzDuration,referenceImageUrls:__buzzRefImages.filter(function(x){return !x.pending;}).map(function(x){return x.url;}),referenceImageUrl:(function(){ const r=__buzzRefImages.filter(function(x){return !x.pending;}); return r.length?r[0].url:null; })()};
   const clientRef=__buzzNewClientRef();
-  __buzzPendingSave({clientRef:clientRef,createdAt:Date.now(),prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl});
+  __buzzPendingSave({clientRef:clientRef,createdAt:Date.now(),prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,durationSeconds:fields.durationSeconds,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl});
   try{
     const headers={'Content-Type':'application/json'};
     if(typeof window.getGemmaIdToken==='function'){
@@ -589,7 +618,7 @@ $('promptForm').addEventListener('submit', async (e)=>{
     }
     let data=null, lastErr=null;
     for(let attempt=0; attempt<2; attempt++){
-      try{ data=await __buzzPostPrompt({prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl,clientRef:clientRef}, headers); break; }
+      try{ data=await __buzzPostPrompt({prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,durationSeconds:fields.durationSeconds,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl,clientRef:clientRef}, headers); break; }
       catch(err){
         lastErr=err;
         if(err.auth) throw err;
@@ -600,7 +629,7 @@ $('promptForm').addEventListener('submit', async (e)=>{
     }
     if(!data) throw lastErr||new Error('Could not submit your prompt.');
     __buzzPendingClear();
-    if(typeof __buzzSessionAdd==='function') __buzzSessionAdd({id:data.job.id,clientRef:clientRef,prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl});
+    if(typeof __buzzSessionAdd==='function') __buzzSessionAdd({id:data.job.id,clientRef:clientRef,prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,durationSeconds:fields.durationSeconds,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl});
     $('prompt').value=''; const qp=$('quickPrompt'); if(qp) qp.value='';
     __buzzRefReset();
     $('statusBar').style.display='block';
@@ -614,7 +643,7 @@ $('promptForm').addEventListener('submit', async (e)=>{
        errors (4xx) only show the message; they never create an entry. */
     const recordFailed=!(err&&err.auth)&&(!err.status||err.status===429||err.status>=500);
     if(recordFailed&&typeof __buzzSessionAddFailed==='function'){
-      __buzzSessionAddFailed({prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl,clientRef:clientRef,error:err.message});
+      __buzzSessionAddFailed({prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,durationSeconds:fields.durationSeconds,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl,clientRef:clientRef,error:err.message});
     }
     const sheet=$('createSheet');
     if(sheet&&!sheet.classList.contains('open')) openSheet();
@@ -847,7 +876,7 @@ function __buzzSessionAdd(data){
   if(!s){ s=__buzzNewSessionObj(); list.push(s); __buzzSetCurrent(s.id); }
   __buzzStampSessionAccount(s);
   if(data.clientRef){ s.entries=s.entries.filter(function(en){return en.clientRef!==data.clientRef;}); }
-  const en={id:data.id,prompt:data.prompt,aspectRatio:data.aspectRatio||'9:16',language:data.language||'English',character:data.character||'',referenceImageUrls:__buzzRefUrls(data),referenceImageUrl:data.referenceImageUrl||(__buzzRefUrls(data)[0]||null),clientRef:data.clientRef||null,status:'queued',videoUrl:null,error:null,createdAt:Date.now(),updatedAt:Date.now()};
+  const en={id:data.id,prompt:data.prompt,aspectRatio:data.aspectRatio||'9:16',language:data.language||'English',character:data.character||'',durationSeconds:data.durationSeconds||10,referenceImageUrls:__buzzRefUrls(data),referenceImageUrl:data.referenceImageUrl||(__buzzRefUrls(data)[0]||null),clientRef:data.clientRef||null,status:'queued',videoUrl:null,error:null,createdAt:Date.now(),updatedAt:Date.now()};
   s.entries.push(en);
   s.updatedAt=Date.now();
   __buzzSessionsSave(list);
@@ -864,6 +893,11 @@ function __buzzSessionJobUpdate(id, job){
     if(job.status && job.status!==en.status){ en.status=job.status; changed=true; }
     if(job.videoUrl && job.videoUrl!==en.videoUrl){ en.videoUrl=job.videoUrl; changed=true; }
     if(job.thumbnailUrl && job.thumbnailUrl!==en.thumbnailUrl){ en.thumbnailUrl=job.thumbnailUrl; changed=true; }
+    if(job.durationSeconds && job.durationSeconds!==en.durationSeconds){ en.durationSeconds=job.durationSeconds; changed=true; }
+    if(typeof job.segmentsDone==='number' && job.segmentsDone!==en.segmentsDone){ en.segmentsDone=job.segmentsDone; changed=true; }
+    if(job.segmentCount && job.segmentCount!==en.segmentCount){ en.segmentCount=job.segmentCount; changed=true; }
+    if(job.contactSheetUrl && job.contactSheetUrl!==en.contactSheetUrl){ en.contactSheetUrl=job.contactSheetUrl; changed=true; }
+    if(job.continuity && JSON.stringify(job.continuity)!==JSON.stringify(en.continuity)){ en.continuity=job.continuity; changed=true; }
     if(job.referenceImageUrl && job.referenceImageUrl!==en.referenceImageUrl){ en.referenceImageUrl=job.referenceImageUrl; changed=true; }
     if(Array.isArray(job.referenceImageUrls)){ const u=job.referenceImageUrls.slice(0,__buzzRefMax); if(u.join('|')!==(__buzzRefUrls(en).join('|'))){ en.referenceImageUrls=u; changed=true; } }
     if(job.error && job.error!==en.error){ en.error=job.error; changed=true; }
@@ -902,14 +936,27 @@ function __buzzSessionCard(en){
     const inner=document.createElement('div'); inner.className='genInner';
     const pct=document.createElement('div'); pct.className='genPct'; pct.setAttribute('data-gen-pct',''); pct.setAttribute('data-started', String(en.createdAt)); pct.setAttribute('data-status', en.status); pct.textContent=__buzzSessionPct(Math.max(0,(Date.now()-en.createdAt)/1000), en.status)+'%'; inner.appendChild(pct);
     const lab=document.createElement('div'); lab.className='genLabel'; lab.textContent=en.status==='generating'?'Generating video…':'Queued…'; inner.appendChild(lab);
-    const sub=document.createElement('div'); sub.className='genSub'; sub.textContent='Progress estimated'; inner.appendChild(sub);
+    const sub=document.createElement('div'); sub.className='genSub'; sub.textContent=(en.segmentCount>1)?('Part '+(Math.min((en.segmentsDone||0)+1,en.segmentCount))+' of '+en.segmentCount+' · progress estimated'):('Progress estimated'); inner.appendChild(sub);
     card.appendChild(inner);
     const bar=document.createElement('div'); bar.className='genBar'; const bi=document.createElement('i'); bi.setAttribute('data-gen-bar',''); bar.appendChild(bi); card.appendChild(bar);
   }
   wrap.appendChild(card);
   if(genActs) wrap.appendChild(genActs);
+  if(en.status==='completed' && en.videoUrl && en.contactSheetUrl){
+    const cs=document.createElement('img'); cs.className='contSheet'; cs.loading='lazy'; cs.alt='Scene progression frames'; cs.src=__buzzPublicUrl(en.contactSheetUrl); wrap.appendChild(cs);
+  }
+  if(en.status==='completed' && en.continuity){
+    const cb=document.createElement('div'); cb.className='contBlock';
+    const c=en.continuity;
+    let html='';
+    if(c.character) html+='<b>Character:</b> '+__buzzEscapeHtml(String(c.character))+'<br>';
+    if(c.environment) html+='<b>Setting:</b> '+__buzzEscapeHtml(String(c.environment))+'<br>';
+    if(c.positioning) html+='<b>Positioning:</b> '+__buzzEscapeHtml(typeof c.positioning==='string'?c.positioning:((c.positioning.framing||'')+' '+(c.positioning.camera||'')).trim())+'<br>';
+    if(Array.isArray(c.segments)&&c.segments.length){ html+='<b>Scenes:</b><br>'+c.segments.map(function(s){ return 'Part '+s.index+' ('+(s.durationSeconds||'~10')+'s): '+__buzzEscapeHtml(String(s.action||'')); }).join('<br>'); }
+    cb.innerHTML=html; wrap.appendChild(cb);
+  }
   const meta=document.createElement('div'); meta.className='msgMeta';
-  meta.textContent=new Date(en.createdAt).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})+' • '+(en.aspectRatio||'')+' • '+(en.language||'');
+  meta.textContent=new Date(en.createdAt).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})+' • '+(en.aspectRatio||'')+' • '+(en.language||'')+((en.durationSeconds&&en.durationSeconds>10)?' • '+en.durationSeconds+'s':'');
   wrap.appendChild(meta);
   return wrap;
 }
@@ -931,18 +978,18 @@ async function __buzzSessionRetry(entryId){
   list.forEach(function(x){ const f=x.entries.find(function(y){return y.id===entryId;}); if(f){ en=f; s=x; } });
   if(!en) return;
   const clientRef=en.clientRef||__buzzNewClientRef();
-  const fields={prompt:en.prompt,aspectRatio:en.aspectRatio,language:en.language,character:en.character,referenceImageUrls:__buzzRefUrls(en),referenceImageUrl:(__buzzRefUrls(en)[0]||null)};
-  __buzzPendingSave({clientRef:clientRef,createdAt:Date.now(),prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl});
+  const fields={prompt:en.prompt,aspectRatio:en.aspectRatio,language:en.language,character:en.character,durationSeconds:en.durationSeconds||10,referenceImageUrls:__buzzRefUrls(en),referenceImageUrl:(__buzzRefUrls(en)[0]||null)};
+  __buzzPendingSave({clientRef:clientRef,createdAt:Date.now(),prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,durationSeconds:fields.durationSeconds,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl});
   try{
     const headers={'Content-Type':'application/json'};
     if(typeof window.getGemmaIdToken==='function'){ try{ const t=await window.getGemmaIdToken(); if(t) headers.Authorization='Bearer '+t; }catch(err){} }
-    const data=await __buzzPostPrompt({prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl,clientRef:clientRef}, headers);
+    const data=await __buzzPostPrompt({prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,durationSeconds:fields.durationSeconds,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl,clientRef:clientRef}, headers);
     const p=__buzzPendingLoad(); if(p&&p.clientRef===clientRef) __buzzPendingClear();
     s.entries=s.entries.filter(function(y){return y.id!==entryId;});
     s.updatedAt=Date.now();
     __buzzSessionsSave(list);
     __buzzSetCurrent(s.id);
-    __buzzSessionAdd({id:data.job.id,clientRef:clientRef,prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl});
+    __buzzSessionAdd({id:data.job.id,clientRef:clientRef,prompt:fields.prompt,aspectRatio:fields.aspectRatio,language:fields.language,character:fields.character,durationSeconds:fields.durationSeconds,referenceImageUrls:fields.referenceImageUrls,referenceImageUrl:fields.referenceImageUrl});
   }catch(err){
     const list2=__buzzSessionsLoad();
     list2.forEach(function(x){ const f=x.entries.find(function(y){return y.id===entryId;}); if(f){ f.status='failed'; f.error=err.message; x.updatedAt=Date.now(); } });
@@ -1043,9 +1090,9 @@ async function __buzzRecoverPending(){
   try{
     const headers={'Content-Type':'application/json'};
     if(typeof window.getGemmaIdToken==='function'){ try{ const t=await window.getGemmaIdToken(); if(t) headers.Authorization='Bearer '+t; }catch(err){} }
-    const data=await __buzzPostPrompt({prompt:p.prompt,aspectRatio:p.aspectRatio,language:p.language,character:p.character,referenceImageUrls:p.referenceImageUrls||[],referenceImageUrl:p.referenceImageUrl||null,clientRef:p.clientRef}, headers);
+    const data=await __buzzPostPrompt({prompt:p.prompt,aspectRatio:p.aspectRatio,language:p.language,character:p.character,durationSeconds:p.durationSeconds||10,referenceImageUrls:p.referenceImageUrls||[],referenceImageUrl:p.referenceImageUrl||null,clientRef:p.clientRef}, headers);
     __buzzPendingClear();
-    if(data.job&&data.job.id) __buzzSessionAdd({id:data.job.id,clientRef:p.clientRef,prompt:p.prompt,aspectRatio:p.aspectRatio,language:p.language,character:p.character,referenceImageUrls:p.referenceImageUrls||[],referenceImageUrl:p.referenceImageUrl||null});
+    if(data.job&&data.job.id) __buzzSessionAdd({id:data.job.id,clientRef:p.clientRef,prompt:p.prompt,aspectRatio:p.aspectRatio,language:p.language,character:p.character,durationSeconds:p.durationSeconds||10,referenceImageUrls:p.referenceImageUrls||[],referenceImageUrl:p.referenceImageUrl||null});
   }catch(err){
     if(err&&err.auth) __buzzPendingClear();
     /* Otherwise keep the pending record for a later load; never surface

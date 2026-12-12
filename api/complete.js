@@ -50,11 +50,31 @@ export default async function handler(req, res) {
       typeof body.thumbnailUrl === 'string' && body.thumbnailUrl.startsWith('https://')
         ? body.thumbnailUrl.slice(0, 500)
         : null;
+    const actualDuration =
+      Number.isFinite(Number(body.durationSeconds)) && Number(body.durationSeconds) > 0 && Number(body.durationSeconds) <= 120
+        ? Math.round(Number(body.durationSeconds))
+        : null;
+    const segmentsDone =
+      Number.isFinite(Number(body.segments)) && Number(body.segments) >= 1 && Number(body.segments) <= 6
+        ? Math.round(Number(body.segments))
+        : null;
+    const contactSheetUrl =
+      typeof body.contactSheetUrl === 'string' && body.contactSheetUrl.startsWith('https://')
+        ? body.contactSheetUrl.slice(0, 500)
+        : null;
+    const continuityUrl =
+      typeof body.continuityUrl === 'string' && body.continuityUrl.startsWith('https://')
+        ? body.continuityUrl.slice(0, 500)
+        : null;
     const completed = {
       ...submitted,
       status: 'completed',
       videoUrl,
       thumbnailUrl,
+      ...(actualDuration !== null ? { durationSeconds: actualDuration } : {}),
+      ...(segmentsDone !== null ? { segments: segmentsDone } : {}),
+      ...(contactSheetUrl ? { contactSheetUrl } : {}),
+      ...(continuityUrl ? { continuityUrl } : {}),
       studioTakeId: body.studioTakeId != null ? Number(body.studioTakeId) : null,
       error: null,
       completedAt: new Date().toISOString(),

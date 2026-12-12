@@ -82,6 +82,12 @@ export default async function handler(req, res) {
       }
     }
     const referenceImageUrl = referenceImageUrls.length ? referenceImageUrls[0] : null;
+    // Requested duration: 10s by default, up to 60s in 10s steps. Each
+    // step is one ~10s generated segment; the worker stitches them.
+    const VALID_DURATIONS = [10, 20, 30, 40, 50, 60];
+    const durationSeconds = VALID_DURATIONS.includes(Number(body.durationSeconds))
+      ? Number(body.durationSeconds)
+      : 10;
     if (prompt.length < 3) return send(res, 400, { error: 'Please enter a video prompt.' });
     if (prompt.length > 2000) return send(res, 400, { error: 'Prompt is too long (max 2000 characters).' });
 
@@ -130,6 +136,8 @@ export default async function handler(req, res) {
       character,
       referenceImageUrls,
       referenceImageUrl,
+      durationSeconds,
+      segmentCount: durationSeconds / 10,
       status: 'queued',
       videoUrl: null,
       error: null,
